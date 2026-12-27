@@ -1,2 +1,7 @@
 *.sh text eol=lf
 *.rules text eol=lf
+*.pdf binary
+*.onnx binary
+*.npz binary
+*.pcap binary
+*.mmdb binary
