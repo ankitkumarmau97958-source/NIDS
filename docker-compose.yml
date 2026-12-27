@@ -1,0 +1,902 @@
+# NIDS docker-compose
+#
+# v0.1 offline sensor (PCAP replay):   docker compose run --rm sensor
+# v0.5 live lab stack:                 docker compose --profile live up -d
+#
+# Live lab topology (network "lab", 172.28.0.0/24 - inside HOME_NET):
+#   attacker 172.28.0.66 ──┐
+#   client   172.28.0.25 ──┼──► target 172.28.0.10 (nginx)
+#                          │      ├─ sensor-live (Suricata, shares target's network namespace, AF_PACKET eth0)
+#                          │      └─ zeek        (shares target's network namespace)
+#   vector ◄── eve.json + zeek logs ──► clickhouse (nids.alerts, nids.zeek)
+
+x-suricata-image: &suricata_image jasonish/suricata:${SURICATA_TAG:-8.0}
+
+services:
+  # ---------------------------------------------------------------- v0.1 offline
+  sensor:
+    image: *suricata_image
+    profiles: ["offline"]
+    entrypoint: ["/bin/sh", "/sensor/run_pcaps.sh"]
+    volumes:
+      - ./sensor:/sensor:ro
+      - ./rules:/rules:ro
+      - ./data/pcaps:/pcaps:ro
+      - ./data/output:/output
+
+  # ---------------------------------------------------------------- v0.5 live lab
+  target:
+    image: nginx:alpine
+    profiles: ["live"]
+    networks:
+      lab: {ipv4_address: 172.28.0.10}
+
+  sensor-live:
+    image: *suricata_image
+    profiles: ["live"]
+    network_mode: "service:target"
+    depends_on:
+      target: {condition: service_started}
+      vault-init: {condition: service_completed_successfully}
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE]
+    environment:
+      ET_OPEN: "${ET_OPEN:-1}"
+      SENSOR_IFACE: eth0
+      # protected servers only (172.28.0.0-15); attacker/client are outside = EXTERNAL_NET
+      SENSOR_HOME_NET: "[172.28.0.0/28]"
+    entrypoint: ["/bin/sh", "/sensor/live.sh"]
+    volumes:
+      - ./sensor:/sensor:ro
+      - ./rules:/rules:ro
+      - suricata-rules:/var/lib/suricata
+      - suricata-logs:/var/log/suricata
+      - custom-rules:/custom
+      - sensor1-run:/var/run/suricata
+      - trust:/trust:ro                   # v4.3: pinned public key of the fleet's rule-signing key
+      - ./nids_core/rulesig.py:/opt/nids/rulesig.py:ro
+    restart: unless-stopped
+
+  sensor-agent:   # v1.5: fleet registration, heartbeats, custom-ruleset sync for sensor-lab-01
+    build: {context: ., dockerfile: sensor/agent.Dockerfile}
+    image: nids-sensor-agent:dev
+    profiles: ["live"]
+    depends_on: [sensor-live, fleet]
+    environment: &agent_env
+      NIDS_SENSOR_ID: sensor-lab-01
+      NIDS_SENSOR_SITE: hq
+      NIDS_FLEET_ADDR: fleet:50051
+      NIDS_FLEET_TOKEN: ${NIDS_FLEET_TOKEN:-dev-only-fleet-enrollment-token-0123}
+      NIDS_FLEET_TLS_DIR: /pki                 # v4.3: mutual TLS, client certificate CN = sensor id
+      NIDS_RULES_PUBKEY: /trust/rules-ed25519.pub
+    volumes:
+      - custom-rules:/custom
+      - sensor1-run:/var/run/suricata
+      - pki-sensor-lab-01:/pki:ro
+      - trust:/trust:ro
+    networks: [lab]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- v1.5 second sensor site ("branch", 172.29.0.0/24)
+  # Its own capture network; only the shipper (vector-2) and the agent talk to the backend, so a site
+  # outage is simulated by disconnecting those two from "lab".
+  target2:
+    image: nginx:alpine
+    profiles: ["live"]
+    networks:
+      lab2: {ipv4_address: 172.29.0.10}
+
+  attacker2:
+    image: nicolaka/netshoot:latest
+    profiles: ["live"]
+    command: ["sleep", "infinity"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    networks:
+      lab2: {ipv4_address: 172.29.0.66}
+
+  sensor-2:
+    image: *suricata_image
+    profiles: ["live"]
+    network_mode: "service:target2"
+    depends_on:
+      target2: {condition: service_started}
+      vault-init: {condition: service_completed_successfully}
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE]
+    environment:
+      ET_OPEN: "0"                    # branch sensor: local + fleet-pushed custom rules only
+      SENSOR_IFACE: eth0
+      SENSOR_HOME_NET: "[172.29.0.0/28]"
+    entrypoint: ["/bin/sh", "/sensor/live.sh"]
+    volumes:
+      - ./sensor:/sensor:ro
+      - ./rules:/rules:ro
+      - sensor2-rules:/var/lib/suricata
+      - sensor2-logs:/var/log/suricata
+      - sensor2-custom:/custom
+      - sensor2-run:/var/run/suricata
+      - trust:/trust:ro                   # v4.3: pinned public key of the fleet's rule-signing key
+      - ./nids_core/rulesig.py:/opt/nids/rulesig.py:ro
+    restart: unless-stopped
+
+  sensor-2-agent:
+    image: nids-sensor-agent:dev
+    profiles: ["live"]
+    depends_on: [sensor-2, sensor-agent, fleet]
+    environment:
+      <<: *agent_env
+      NIDS_SENSOR_ID: sensor-lab-02
+      NIDS_SENSOR_SITE: branch
+    volumes:
+      - sensor2-custom:/custom
+      - sensor2-run:/var/run/suricata
+      - pki-sensor-lab-02:/pki:ro
+      - trust:/trust:ro
+    networks: [lab]
+    restart: unless-stopped
+
+  vector-2:
+    image: timberio/vector:${VECTOR_TAG:-latest-alpine}
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+    command: ["--config", "/etc/vector/vector.yaml"]
+    environment:
+      NIDS_SENSOR_ID: sensor-lab-02
+    volumes:
+      - ./pipeline/vector.yaml:/etc/vector/vector.yaml:ro
+      - sensor2-logs:/var/log/suricata:ro
+      - vector2-data:/var/lib/vector
+    networks: [lab]
+    restart: unless-stopped
+
+  zeek:
+    image: zeek/zeek:${ZEEK_TAG:-lts}
+    profiles: ["live"]
+    network_mode: "service:target"
+    depends_on: [target]
+    cap_add: [NET_ADMIN, NET_RAW]
+    working_dir: /logs
+    entrypoint: ["/bin/sh", "/sensor/zeek.sh"]
+    volumes:
+      - ./sensor:/sensor:ro
+      - zeek-logs:/logs
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:${CLICKHOUSE_TAG:-latest}
+    profiles: ["live"]
+    environment:
+      CLICKHOUSE_DB: nids
+      CLICKHOUSE_USER: nids
+      CLICKHOUSE_PASSWORD: nids
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports: ["127.0.0.1:18123:8123"]
+    volumes:
+      - ./storage/clickhouse-init:/docker-entrypoint-initdb.d:ro
+      - ./storage/clickhouse-config/storage.xml:/etc/clickhouse-server/config.d/storage.xml:ro   # v4.4 hot/cold
+      - clickhouse-data:/var/lib/clickhouse
+      - clickhouse-cold:/var/lib/clickhouse/cold                                                 # v4.4 cold disk
+    ulimits:
+      nofile: {soft: 262144, hard: 262144}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    networks: [lab]
+
+  # ---------------------------------------------------------------- v1.1 message bus
+  redpanda:   # Kafka-API broker + schema registry
+    image: docker.redpanda.com/redpandadata/redpanda:${REDPANDA_TAG:-latest}
+    profiles: ["live"]
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      - --overprovisioned
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://127.0.0.1:19092
+      - --schema-registry-addr=0.0.0.0:8081
+      - --rpc-addr=redpanda:33145
+      - --advertise-rpc-addr=redpanda:33145
+    ports: ["127.0.0.1:19092:19092", "127.0.0.1:18081:8081"]
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+    networks: [lab]
+
+  bus-init:   # one-shot: create topics with explicit partitions/retention (idempotent)
+    image: docker.redpanda.com/redpandadata/redpanda:${REDPANDA_TAG:-latest}
+    profiles: ["live"]
+    depends_on:
+      redpanda: {condition: service_healthy}
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        for t in sensor.eve sensor.zeek events.enriched detections; do
+          rpk topic create "$$t" -p 3 -r 1 -c retention.ms=604800000 -X brokers=redpanda:9092 || true
+        done
+        rpk topic create dlq -p 1 -r 1 -c retention.ms=2592000000 -X brokers=redpanda:9092 || true
+        # v2.4 analyst labels: compacted by alert_id (the latest verdict of every alert is kept forever)
+        rpk topic create labels -p 1 -r 1 -c cleanup.policy=compact -X brokers=redpanda:9092 || true
+        rpk topic list -X brokers=redpanda:9092
+    networks: [lab]
+
+  ingestor:
+    build: {context: ., dockerfile: services/ingestor/Dockerfile}
+    image: nids-ingestor:dev
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+      clickhouse: {condition: service_healthy}
+    environment:
+      NIDS_KAFKA_BROKERS: redpanda:9092
+      NIDS_SCHEMA_REGISTRY: http://redpanda:8081
+      NIDS_CH_URL: http://clickhouse:8123
+    ports: ["127.0.0.1:18001:8001"]
+    networks: [lab]
+    restart: unless-stopped
+
+  enricher:   # v1.2: normaliser (OCSF common event) + enrichment (zone, assets, GeoIP, ASN)
+    build: {context: ., dockerfile: services/enricher/Dockerfile}
+    image: nids-enricher:dev
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    environment:
+      NIDS_KAFKA_BROKERS: redpanda:9092
+      NIDS_SCHEMA_REGISTRY: http://redpanda:8081
+      NIDS_PG_DSN: postgresql://nids:${NIDS_PG_PASSWORD:-nids}@postgres:5432/nids
+      NIDS_ASSET_REFRESH_SECONDS: "3"
+      NIDS_ENRICH_STALL_SECONDS: "45"
+      NIDS_HOME_NETS: 172.28.0.0/16,172.29.0.0/16,10.0.0.0/8,192.168.0.0/16,fc00::/7
+    volumes:
+      - ./enrichment:/srv/enrichment:ro     # geo-lab.json + optional *.mmdb (GeoLite2 / DB-IP Lite)
+    ports: ["127.0.0.1:18002:8002"]
+    networks: [lab]
+    restart: unless-stopped
+
+  ti:   # v1.3: threat-intel feed collector + IOC matcher (events.enriched -> detections)
+    build: {context: ., dockerfile: services/ti/Dockerfile}
+    image: nids-ti:dev
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+      feeds: {condition: service_started}
+    environment:
+      NIDS_KAFKA_BROKERS: redpanda:9092
+      NIDS_SCHEMA_REGISTRY: http://redpanda:8081
+      NIDS_PG_DSN: postgresql://nids:${NIDS_PG_PASSWORD:-nids}@postgres:5432/nids
+      NIDS_TI_FEEDS_FILE: ${NIDS_TI_FEEDS_FILE:-/srv/ti/feeds.lab.json}   # real feeds: /srv/ti/feeds.json
+      NIDS_OTX_API_KEY: ${NIDS_OTX_API_KEY:-lab-otx-key}
+      NIDS_MISP_API_KEY: ${NIDS_MISP_API_KEY:-lab-misp-key}
+      NIDS_IOC_REFRESH_SECONDS: "3"
+      NIDS_TI_STALL_SECONDS: "45"
+    ports: ["127.0.0.1:18003:8003"]
+    networks: [lab]
+    restart: unless-stopped
+
+  behavior:   # v2.0: behaviour engine - scan / brute force / DNS tunnel / beacon / exfil / lateral (events.enriched -> detections)
+    build: {context: ., dockerfile: services/behavior/Dockerfile}
+    image: nids-behavior:dev
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+    environment:
+      NIDS_KAFKA_BROKERS: redpanda:9092
+      NIDS_SCHEMA_REGISTRY: http://redpanda:8081
+      NIDS_BEHAVIOR_STALL_SECONDS: "45"
+    ports: ["127.0.0.1:18006:8006"]
+    networks: [lab]
+    restart: unless-stopped
+
+  mlflow:   # v2.5: model registry (MLflow tracking server; SQLite metadata, proxied artifact store)
+    image: ghcr.io/mlflow/mlflow:v3.8.1
+    profiles: ["live"]
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--workers", "1",
+              "--backend-store-uri", "sqlite:////mlflow/mlflow.db", "--artifacts-destination", "/mlflow/artifacts",
+              "--serve-artifacts", "--allowed-hosts", "mlflow,mlflow:5000,localhost:*,127.0.0.1:*"]
+    volumes: ["mlflow-data:/mlflow"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    ports: ["127.0.0.1:15000:5000"]
+    networks: [lab]
+    restart: unless-stopped
+
+  mlscore:   # v2.1: XGBoost flow classifier (ONNX Runtime) on Zeek flows (events.enriched -> detections)
+    build: {context: ., dockerfile: services/mlscore/Dockerfile}
+    image: nids-mlscore:dev
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+      mlflow: {condition: service_healthy}
+    environment:
+      NIDS_KAFKA_BROKERS: redpanda:9092
+      NIDS_SCHEMA_REGISTRY: http://redpanda:8081
+      NIDS_MLSCORE_STALL_SECONDS: "45"
+      # v2.5: champion / challenger from the model registry, drift monitor state
+      NIDS_MODEL_REGISTRY: http://mlflow:5000
+      NIDS_MODEL_POLL_SECONDS: "5"
+      NIDS_MLSCORE_CANARY_PERCENT: ${NIDS_MLSCORE_CANARY_PERCENT:-0}
+      NIDS_MLSCORE_STATE: /var/lib/nids/mlscore/drift.json
+    volumes: ["mlscore-state:/var/lib/nids/mlscore"]
+    ports: ["127.0.0.1:18007:8007"]
+    networks: [lab]
+    restart: unless-stopped
+
+  anomaly:   # v2.2: host baselines + Isolation Forest / autoencoder (ONNX) on Zeek flows (events.enriched -> detections)
+    build: {context: ., dockerfile: services/anomaly/Dockerfile}
+    image: nids-anomaly:dev
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+    environment:
+      NIDS_KAFKA_BROKERS: redpanda:9092
+      NIDS_SCHEMA_REGISTRY: http://redpanda:8081
+      NIDS_ANOMALY_STALL_SECONDS: "45"
+      NIDS_ANOMALY_STATE: /var/lib/nids/anomaly/baselines.json
+      NIDS_ANOMALY_SAVE_SECONDS: "10"
+    volumes: ["anomaly-state:/var/lib/nids/anomaly"]
+    ports: ["127.0.0.1:18008:8008"]
+    networks: [lab]
+    restart: unless-stopped
+
+  alerter:   # v1.4: findings -> deduplicated, suppressible alert groups (PostgreSQL, exactly-once)
+    build: {context: ., dockerfile: services/alerter/Dockerfile}
+    image: nids-alerter:dev
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    environment:
+      NIDS_KAFKA_BROKERS: redpanda:9092
+      NIDS_PG_DSN: postgresql://nids:${NIDS_PG_PASSWORD:-nids}@postgres:5432/nids
+      NIDS_DEDUP_WINDOW_SECONDS: ${NIDS_DEDUP_WINDOW_SECONDS:-900}
+    ports: ["127.0.0.1:18004:8004"]
+    networks: [lab]
+    restart: unless-stopped
+
+  pcap-capture:   # v3.2: packet ring of sensor-lab-01 (same network namespace as its Suricata / Zeek)
+    build: {context: ., dockerfile: services/pcapd/Dockerfile}
+    image: nids-pcapd:dev
+    profiles: ["live"]
+    network_mode: "service:target"
+    depends_on: [target]
+    user: "0"
+    cap_add: [NET_RAW]
+    command: ["python", "-m", "nids_core.pcapring", "capture", "--iface", "eth0", "--dir", "/pcap"]
+    environment:
+      NIDS_PCAP_FILE_MB: "32"
+      NIDS_PCAP_FILES: "8"
+    volumes: ["pcap-1:/pcap"]
+    restart: unless-stopped
+
+  pcap-capture-2:   # v3.2: packet ring of sensor-lab-02 (branch site)
+    image: nids-pcapd:dev
+    profiles: ["live"]
+    network_mode: "service:target2"
+    depends_on: [target2, pcap-capture]
+    user: "0"
+    cap_add: [NET_RAW]
+    command: ["python", "-m", "nids_core.pcapring", "capture", "--iface", "eth0", "--dir", "/pcap"]
+    environment:
+      NIDS_PCAP_FILE_MB: "32"
+      NIDS_PCAP_FILES: "8"
+    volumes: ["pcap-2:/pcap"]
+    restart: unless-stopped
+
+  pcapd:   # v3.2: flow extraction over the capture rings (read-only), for GET /api/v1/alerts/{id}/pcap
+    image: nids-pcapd:dev
+    profiles: ["live"]
+    depends_on: [pcap-capture]
+    environment:
+      NIDS_PCAP_SENSORS: sensor-lab-01=/pcap/sensor-lab-01,sensor-lab-02=/pcap/sensor-lab-02
+    volumes:
+      - pcap-1:/pcap/sensor-lab-01:ro
+      - pcap-2:/pcap/sensor-lab-02:ro
+    ports: ["127.0.0.1:18011:8011"]
+    networks: [lab]
+    restart: unless-stopped
+
+  responder:   # v3.3: applies human-approved blocks (here: nftables on the target, through nft-agent)
+    build: {context: ., dockerfile: services/responder/Dockerfile}
+    image: nids-responder:dev
+    profiles: ["live"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    cap_drop: [ALL]
+    environment:
+      NIDS_PG_DSN: postgresql://nids:${NIDS_PG_PASSWORD:-nids}@postgres:5432/nids
+      NIDS_RESPONDER_BACKEND: nft-lab-01
+      NIDS_RESPONDER_KIND: nftables-agent
+      NIDS_RESPONDER_STATE: /state
+      NIDS_RESPONDER_RECONCILE_SECONDS: "10"
+      NIDS_SOAR_PROPOSAL_TTL: ${NIDS_SOAR_PROPOSAL_TTL:-86400}
+    volumes: ["responder-state:/state"]
+    ports: ["127.0.0.1:18012:8012"]
+    networks: [lab]
+    restart: unless-stopped
+
+  nft-agent:   # v3.3: in the target's network namespace, no network I/O (the sensor sees nothing of it):
+               # applies the responder's blocklist from the shared volume with nft
+    image: nids-responder:dev
+    profiles: ["live"]
+    network_mode: "service:target"
+    depends_on: [target, responder]
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]                 # held by the nft binary only (file capability); runs as uid 10012
+    command: ["python", "-m", "nids_core.responders", "agent", "--state", "/state"]
+    volumes: ["responder-state:/state"]
+    restart: unless-stopped
+
+  retrohunt:   # v4.4: every new indicator is searched for in stored history (hot + cold)
+    build: {context: ., dockerfile: services/retrohunt/Dockerfile}
+    image: nids-retrohunt:dev
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+      clickhouse: {condition: service_healthy}
+    environment:
+      NIDS_PG_DSN: postgresql://nids:${NIDS_PG_PASSWORD:-nids}@postgres:5432/nids
+      NIDS_CH_URL: http://clickhouse:8123
+      NIDS_CH_USER: hunter                       # read-only, bounded
+      NIDS_CH_PASSWORD: ${NIDS_CH_HUNTER_PASSWORD:-hunter-lab-only}
+      NIDS_KAFKA_BROKERS: redpanda:9092
+      NIDS_RETRO_LOOKBACK_DAYS: "365"
+    ports: ["127.0.0.1:18015:8015"]
+    networks: [lab]
+    restart: unless-stopped
+
+  reporter:   # v3.4: scheduled and on-demand PDF reports (MTTD / MTTA / MTTR, ATT&CK heatmap)
+    build: {context: ., dockerfile: services/reporter/Dockerfile}
+    image: nids-reporter:dev
+    profiles: ["live"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      clickhouse: {condition: service_healthy}
+    environment:
+      NIDS_PG_DSN: postgresql://nids:${NIDS_PG_PASSWORD:-nids}@postgres:5432/nids
+      NIDS_CH_URL: http://clickhouse:8123
+      NIDS_CH_USER: hunter                       # read-only, bounded
+      NIDS_CH_PASSWORD: ${NIDS_CH_HUNTER_PASSWORD:-hunter-lab-only}
+      NIDS_REPORT_SCHEDULES: ${NIDS_REPORT_SCHEDULES:-lab=every:60,daily=daily@06:00,weekly=weekly@mon/06:00}
+    ports: ["127.0.0.1:18013:8013"]
+    networks: [lab]
+    restart: unless-stopped
+
+  correlator:   # v3.0: findings -> incidents (ATT&CK tactics, risk 0-100; PostgreSQL, exactly-once)
+    build: {context: ., dockerfile: services/correlator/Dockerfile}
+    image: nids-correlator:dev
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    environment:
+      NIDS_KAFKA_BROKERS: redpanda:9092
+      NIDS_PG_DSN: postgresql://nids:${NIDS_PG_PASSWORD:-nids}@postgres:5432/nids
+      NIDS_CORRELATION_WINDOW_SECONDS: ${NIDS_CORRELATION_WINDOW_SECONDS:-7200}
+      NIDS_CASE_AUTO_RISK: ${NIDS_CASE_AUTO_RISK:-70}     # v3.1: incidents at this risk open a case by themselves
+      NIDS_CASE_SLA: ${NIDS_CASE_SLA:-}                   # e.g. P1=900/14400 (seconds to acknowledge / resolve)
+      NIDS_CASE_SWEEP_SECONDS: "5"
+      NIDS_SOAR_PLAYBOOKS: /srv/soar/playbooks.json   # v3.3: playbooks propose; people approve
+      NIDS_SOAR_BACKENDS: nft-lab-01
+      NIDS_SOAR_PROTECT: ${NIDS_SOAR_PROTECT:-172.28.0.0/28,172.29.0.0/28,127.0.0.0/8,::1/128,169.254.0.0/16,fe80::/10}
+    volumes: ["./ops/soar:/srv/soar:ro"]
+    ports: ["127.0.0.1:18010:8010"]
+    networks: [lab]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- v3.5 optional inline IPS (fail-open)
+  # attacker3 (ips-out) -> ipsgw (routes, NFQUEUE) -> ips-web (ips-in). Suricata decides per packet; the guard
+  # bypasses the queue when the engine stops or hangs, so traffic keeps flowing (NIDS_IPS_FAILURE_MODE=open).
+  ipsgw:
+    image: nicolaka/netshoot:latest
+    profiles: ["live"]
+    command: ["sleep", "infinity"]
+    sysctls: {net.ipv4.ip_forward: "1"}
+    networks:
+      ips-out: {ipv4_address: 172.30.0.2}
+      ips-in: {ipv4_address: 172.31.0.2}
+      lab: {}
+    ports: ["127.0.0.1:18014:8014"]      # ips-guard (shares this network namespace)
+    restart: unless-stopped
+
+  ips-engine:
+    image: *suricata_image
+    profiles: ["live"]
+    network_mode: "service:ipsgw"
+    depends_on: [ipsgw]
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE]
+    environment:
+      SENSOR_HOME_NET: "[172.31.0.0/24]"
+    entrypoint: ["/bin/sh", "/sensor/ips.sh"]
+    volumes:
+      - ./sensor:/sensor:ro
+      - ./rules:/rules:ro
+      - ips-logs:/var/log/suricata
+      - ips-run:/var/run/suricata
+    restart: unless-stopped
+
+  ips-guard:
+    image: nids-responder:dev
+    profiles: ["live"]
+    network_mode: "service:ipsgw"
+    depends_on: [ipsgw, responder]       # same image as the responder (nft + python)
+    user: "0"                            # to reach the engine's root-owned unix socket; capabilities: NET_ADMIN only
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    working_dir: /srv
+    command: ["python", "-m", "nids_core.ipsguard"]
+    environment:
+      NIDS_IPS_FAILURE_MODE: ${NIDS_IPS_FAILURE_MODE:-open}
+    volumes: ["ips-run:/var/run/suricata"]
+    restart: unless-stopped
+
+  ips-web:
+    image: nginx:alpine
+    profiles: ["live"]
+    cap_add: [NET_ADMIN]
+    command: ["/bin/sh", "-c", "ip route replace 172.30.0.0/24 via 172.31.0.2 && exec nginx -g 'daemon off;'"]
+    networks:
+      ips-in: {ipv4_address: 172.31.0.10}
+    restart: unless-stopped
+
+  attacker3:
+    image: nicolaka/netshoot:latest
+    profiles: ["live"]
+    cap_add: [NET_ADMIN]
+    command: ["/bin/sh", "-c", "ip route replace 172.31.0.0/24 via 172.30.0.2 && exec sleep infinity"]
+    networks:
+      ips-out: {ipv4_address: 172.30.0.66}
+    restart: unless-stopped
+
+  vector-ips:   # ships the inline engine's eve.json as sensor-ips-01
+    image: timberio/vector:${VECTOR_TAG:-latest-alpine}
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+    command: ["--config", "/etc/vector/vector.yaml"]
+    environment:
+      NIDS_SENSOR_ID: sensor-ips-01
+    volumes:
+      - ./pipeline/vector.yaml:/etc/vector/vector.yaml:ro
+      - ips-logs:/var/log/suricata:ro
+      - vector-ips-data:/var/lib/vector
+    networks: [lab]
+    restart: unless-stopped
+
+  feeds:   # lab-only mock of abuse.ch / OTX / MISP (static files in the providers' formats)
+    image: nginx:alpine
+    profiles: ["live"]
+    volumes:
+      - ./tools/feeds:/usr/share/nginx/html:ro
+      - ./tools/feeds/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [lab]
+
+  vault:   # v4.3: PKI (mTLS certificates) and transit (rule-bundle signing). DEV MODE = lab only: in memory,
+           # unsealed, known root token. Production: real storage, auto-unseal, AppRole / Kubernetes auth.
+    image: hashicorp/vault:${VAULT_TAG:-1.18}
+    profiles: ["live"]
+    command: ["server", "-dev"]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${NIDS_VAULT_ROOT_TOKEN:-dev-only-vault-root-token}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+      SKIP_SETCAP: "true"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8200/v1/sys/health"]
+      interval: 2s
+      retries: 30
+    ports: ["127.0.0.1:18200:8200"]
+    networks: [lab]
+    restart: unless-stopped
+
+  keycloak:   # v4.3 SSO + MFA (realm "nids", OTP required). start-dev = lab only (H2 database, HTTP)
+    image: quay.io/keycloak/keycloak:${KEYCLOAK_TAG:-26.0}
+    profiles: ["live"]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${NIDS_KEYCLOAK_ADMIN_PASSWORD:-dev-only-keycloak-admin}
+      KC_HOSTNAME: http://localhost:18180          # the issuer every token carries (what browsers use)
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"      # services reach it as http://keycloak:8080
+      KC_HEALTH_ENABLED: "true"
+      JAVA_OPTS_KC_HEAP: "-Xms128m -Xmx512m"
+    volumes: ["./ops/keycloak/import:/opt/keycloak/data/import:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      retries: 60
+    ports: ["127.0.0.1:18180:8080"]
+    networks: [lab]
+    restart: unless-stopped
+
+  kc-init:   # v4.3 one-shot: OTP enrolment is a default required action (every SSO user has a second factor)
+    image: python:3.12-slim
+    profiles: ["live"]
+    depends_on:
+      keycloak: {condition: service_healthy}
+    command: ["python", "/init/init.py"]
+    environment:
+      KC_URL: http://keycloak:8080
+      KC_ADMIN: admin
+      KC_ADMIN_PASSWORD: ${NIDS_KEYCLOAK_ADMIN_PASSWORD:-dev-only-keycloak-admin}
+    volumes: ["./ops/keycloak/init.py:/init/init.py:ro"]
+    networks: [lab]
+    restart: "no"
+
+  vault-init:   # v4.3 one-shot (idempotent): transit key, CA, certificates, the fleet's signing token
+    image: python:3.12-slim
+    profiles: ["live"]
+    depends_on:
+      vault: {condition: service_healthy}
+    command: ["python", "/init/init.py"]
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${NIDS_VAULT_ROOT_TOKEN:-dev-only-vault-root-token}
+      NIDS_PKI_SENSORS: sensor-lab-01,sensor-lab-02
+    volumes:
+      - ./ops/vault:/init:ro
+      - trust:/out/trust
+      - pki-fleet:/out/pki-fleet
+      - pki-sensor-lab-01:/out/pki-sensor-lab-01
+      - pki-sensor-lab-02:/out/pki-sensor-lab-02
+      - fleet-secrets:/out/fleet-secrets
+    networks: [lab]
+    restart: "no"
+
+  fleet:   # v1.5: sensor registration, heartbeats, custom-rule distribution (gRPC)
+    build: {context: ., dockerfile: services/fleet/Dockerfile}
+    image: nids-fleet:dev
+    profiles: ["live"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      vault-init: {condition: service_completed_successfully}
+    environment:
+      NIDS_PG_DSN: postgresql://nids:${NIDS_PG_PASSWORD:-nids}@postgres:5432/nids
+      NIDS_FLEET_TOKEN: ${NIDS_FLEET_TOKEN:-dev-only-fleet-enrollment-token-0123}
+      NIDS_FLEET_HEARTBEAT_SECONDS: "3"
+      NIDS_FLEET_OFFLINE_SECONDS: "15"
+      NIDS_FLEET_TLS_DIR: /pki                   # v4.3: mutual TLS (Vault PKI)
+      NIDS_VAULT_ADDR: http://vault:8200         # v4.3: rule bundles signed by Vault transit
+      NIDS_VAULT_TOKEN_FILE: /run/secrets/vault-token
+    volumes:
+      - pki-fleet:/pki:ro
+      - fleet-secrets:/run/secrets:ro
+    ports: ["127.0.0.1:15051:50051", "127.0.0.1:18005:8005"]
+    networks: [lab]
+    restart: unless-stopped
+
+  prometheus:   # v1.5 monitoring
+    image: prom/prometheus:${PROMETHEUS_TAG:-latest}
+    profiles: ["live"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d",
+              "--web.enable-lifecycle"]
+    volumes:
+      - ./ops/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:19090:9090"]
+    networks: [lab]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana-oss:${GRAFANA_TAG:-11.6.5}
+    profiles: ["live"]
+    depends_on: [prometheus]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${NIDS_GRAFANA_PASSWORD:-ChangeMe-Grafana-2026}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"        # lab only: read-only dashboards without login
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/nids-overview.json
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:13000:3000"]
+    networks: [lab]
+    restart: unless-stopped
+
+  vector:
+    image: timberio/vector:${VECTOR_TAG:-latest-alpine}
+    profiles: ["live"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+    command: ["--config", "/etc/vector/vector.yaml"]
+    environment:
+      NIDS_KAFKA_BROKERS: redpanda:9092
+      NIDS_SENSOR_ID: sensor-lab-01
+    volumes:
+      - ./pipeline/vector.yaml:/etc/vector/vector.yaml:ro
+      - suricata-logs:/var/log/suricata:ro
+      - zeek-logs:/zeek:ro
+      - vector-data:/var/lib/vector
+    networks: [lab]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- v0.8 API
+  postgres:
+    image: postgres:16.9
+    profiles: ["live"]
+    environment:
+      POSTGRES_DB: nids
+      POSTGRES_USER: nids
+      POSTGRES_PASSWORD: ${NIDS_PG_PASSWORD:-nids}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nids -d nids"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    networks: [lab]
+
+  api:
+    build: {context: ., dockerfile: api/Dockerfile}
+    image: nids-api:dev
+    profiles: ["live"]
+    depends_on:
+      clickhouse: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    environment:
+      NIDS_CH_URL: http://clickhouse:8123
+      NIDS_PG_DSN: postgresql://nids:${NIDS_PG_PASSWORD:-nids}@postgres:5432/nids
+      # DEV-ONLY defaults: override via environment / .env for any real deployment
+      NIDS_JWT_SECRET: ${NIDS_JWT_SECRET:-dev-only-jwt-secret-change-me-0123456789abcdef}
+      NIDS_ADMIN_USER: admin
+      NIDS_ADMIN_PASSWORD: ${NIDS_ADMIN_PASSWORD:-ChangeMe-Admin-2026}
+      NIDS_TOKEN_TTL_MIN: "60"
+      NIDS_LOGIN_MAX_FAILURES: "5"
+      NIDS_LOGIN_LOCK_SECONDS: "300"
+      NIDS_ASSET_SEED: /srv/enrichment/assets.seed.json
+      NIDS_FLEET_OFFLINE_SECONDS: "15"
+      NIDS_MODEL_REGISTRY: http://mlflow:5000     # v2.5
+      NIDS_MLSCORE_URL: http://mlscore:8007
+      NIDS_CASE_SLA: ${NIDS_CASE_SLA:-}
+      NIDS_PCAPD_URL: http://pcapd:8011             # v3.2
+      NIDS_CH_HUNTER_USER: hunter
+      NIDS_CH_HUNTER_PASSWORD: ${NIDS_CH_HUNTER_PASSWORD:-hunter-lab-only}
+      NIDS_SOAR_PLAYBOOKS: /srv/soar/playbooks.json   # v3.3
+      NIDS_SOAR_BACKENDS: nft-lab-01
+      NIDS_SOAR_PROTECT: ${NIDS_SOAR_PROTECT:-172.28.0.0/28,172.29.0.0/28,127.0.0.0/8,::1/128,169.254.0.0/16,fe80::/10}
+      NIDS_SOAR_PROPOSAL_TTL: ${NIDS_SOAR_PROPOSAL_TTL:-86400}
+      NIDS_REPORT_SCHEDULES: ${NIDS_REPORT_SCHEDULES:-lab=every:60,daily=daily@06:00,weekly=weekly@mon/06:00}   # v3.4 (listing only)
+      NIDS_OIDC_ISSUER: http://localhost:18180/realms/nids          # v4.3 SSO (Keycloak)
+      NIDS_OIDC_INTERNAL_BASE: http://keycloak:8080/realms/nids
+    volumes:
+      - custom-rules:/custom
+      - ./enrichment:/srv/enrichment:ro
+      - ./ops/soar:/srv/soar:ro
+    ports: ["127.0.0.1:18000:8000"]
+    networks: [lab]
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- v1.0 UI + notifications
+  notifier:
+    image: nids-api:dev
+    profiles: ["live"]
+    depends_on:
+      api: {condition: service_started}
+    command: ["python", "-m", "app.notifier"]
+    healthcheck: {disable: true}   # image healthcheck is for the API process
+    environment:
+      NIDS_CH_URL: http://clickhouse:8123
+      NIDS_PG_DSN: postgresql://nids:${NIDS_PG_PASSWORD:-nids}@postgres:5432/nids
+      NIDS_NOTIFY_MAX_SEVERITY: "1"            # 1 = high only
+      NIDS_NOTIFY_POLL_SECONDS: "2"
+      NIDS_NOTIFY_WEBHOOK_URL: ${NIDS_NOTIFY_WEBHOOK_URL:-http://sink:8080/webhook}   # Slack-compatible
+      NIDS_SMTP_HOST: ${NIDS_SMTP_HOST:-sink}
+      NIDS_SMTP_PORT: ${NIDS_SMTP_PORT:-1025}
+      NIDS_NOTIFY_EMAIL_FROM: nids@lab.local
+      NIDS_NOTIFY_EMAIL_TO: ${NIDS_NOTIFY_EMAIL_TO:-soc@lab.local}
+      NIDS_UI_URL: http://127.0.0.1:18080
+    networks: [lab]
+    restart: unless-stopped
+
+  labeler:   # v2.4: analyst verdicts (PostgreSQL outbox) -> topic labels
+    image: nids-api:dev
+    profiles: ["live"]
+    depends_on:
+      api: {condition: service_started}
+      bus-init: {condition: service_completed_successfully}
+    command: ["python", "-m", "app.labeler"]
+    healthcheck: {disable: true}   # image healthcheck is for the API process
+    environment:
+      NIDS_PG_DSN: postgresql://nids:${NIDS_PG_PASSWORD:-nids}@postgres:5432/nids
+      NIDS_KAFKA_BROKERS: redpanda:9092
+      NIDS_SCHEMA_REGISTRY: http://redpanda:8081
+    ports: ["127.0.0.1:18009:8009"]
+    networks: [lab]
+    restart: unless-stopped
+
+  web-ui:
+    build: {context: ./web-ui}
+    image: nids-web-ui:dev
+    profiles: ["live"]
+    depends_on: [api]
+    ports: ["127.0.0.1:18080:80"]
+    networks: [lab]
+    restart: unless-stopped
+
+  sink:   # lab-only: captures webhook + e-mail notifications for tests
+    build: {context: ./tools/sink}
+    image: nids-sink:dev
+    profiles: ["live"]
+    ports: ["127.0.0.1:18025:8080"]
+    networks: [lab]
+
+  attacker:
+    image: nicolaka/netshoot:latest
+    profiles: ["live"]
+    command: ["sleep", "infinity"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    networks:
+      lab: {ipv4_address: 172.28.0.66}
+
+  client:
+    image: nicolaka/netshoot:latest
+    profiles: ["live"]
+    command: ["sleep", "infinity"]
+    networks:
+      lab: {ipv4_address: 172.28.0.25}
+
+networks:
+  lab:
+    ipam:
+      # dynamic addresses come from the upper half only: the fixed lab hosts (target .10, client .25,
+      # attacker .66) can never be taken by a service that happens to start first (v4.3: 40+ services)
+      config: [{subnet: 172.28.0.0/24, ip_range: 172.28.0.128/25}]
+  lab2:   # v1.5 second sensor site
+    ipam:
+      config: [{subnet: 172.29.0.0/24}]
+  ips-out:   # v3.5 inline IPS: outside of the gateway
+    ipam:
+      config: [{subnet: 172.30.0.0/24}]
+  ips-in:    # v3.5 inline IPS: protected side
+    ipam:
+      config: [{subnet: 172.31.0.0/24}]
+
+volumes:
+  suricata-rules:
+  suricata-logs:
+  zeek-logs:
+  clickhouse-data:
+  vector-data:
+  pg-data:
+  custom-rules:
+  redpanda-data:
+  sensor1-run:
+  sensor2-rules:
+  sensor2-logs:
+  sensor2-custom:
+  sensor2-run:
+  vector2-data:
+  prometheus-data:
+  anomaly-state:
+  mlscore-state:
+  mlflow-data:
+  pcap-1:
+  pcap-2:
+  ips-logs:
+  clickhouse-cold:     # v4.4
+  trust:               # v4.3
+  pki-fleet:
+  pki-sensor-lab-01:
+  pki-sensor-lab-02:
+  fleet-secrets:
+  ips-run:
+  vector-ips-data:
+  responder-state:

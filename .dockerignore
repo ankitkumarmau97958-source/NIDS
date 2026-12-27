@@ -1,0 +1,6 @@
+.venv
+data
+docs
+tests
+**/__pycache__
+*.pcap

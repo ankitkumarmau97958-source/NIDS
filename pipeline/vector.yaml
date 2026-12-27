@@ -1,0 +1,87 @@
+# NIDS sensor shipper (one per sensor site; NIDS_SENSOR_ID names the sensor): Suricata EVE alerts + Zeek JSON logs -> Kafka (Redpanda).
+#
+# Loss protection while the broker is down:
+#  * end-to-end acknowledgements: the file source only advances its checkpoint after Kafka acked
+#  * disk buffer on each sink (survives Vector restarts), blocks the source when full (no drops)
+#  * message.timeout.ms=0: librdkafka retries forever, so a site that is offline for hours loses nothing
+data_dir: /var/lib/vector
+
+acknowledgements:
+  enabled: true
+
+sources:
+  vector_metrics:          # v1.5: buffer size, sent events, errors -> Prometheus (job "shipper")
+    type: internal_metrics
+    scrape_interval_secs: 5
+
+  suricata_eve:
+    type: file
+    include: ["/var/log/suricata/eve.json"]
+    read_from: beginning
+    glob_minimum_cooldown_ms: 250
+
+  zeek_logs:
+    type: file
+    include:
+      - /zeek/conn.log
+      - /zeek/dns.log
+      - /zeek/http.log
+      - /zeek/ssl.log
+      - /zeek/ssh.log
+      - /zeek/notice.log
+      - /zeek/weird.log
+      - /zeek/files.log
+    read_from: beginning
+    glob_minimum_cooldown_ms: 250
+
+transforms:
+  eve_envelope:
+    type: remap
+    inputs: [suricata_eve]
+    drop_on_abort: true
+    source: |
+      e, err = parse_json(.message)
+      if err != null || !is_object(e) { abort }
+      if e.event_type != "alert" { abort }
+      . = {"v": 1, "sensor_id": get_env_var("NIDS_SENSOR_ID") ?? "sensor-lab-01", "type": "eve", "log_type": "alert",
+           "key": to_string(e.community_id) ?? to_string(e.flow_id) ?? "", "event": e}
+
+  zeek_envelope:
+    type: remap
+    inputs: [zeek_logs]
+    drop_on_abort: true
+    source: |
+      e, err = parse_json(.message)
+      if err != null || !is_object(e) { abort }
+      m, merr = parse_regex(string(.file) ?? "", r'(?P<name>[^/]+)\.log$')
+      lt = if merr == null { m.name } else { "unknown" }
+      . = {"v": 1, "sensor_id": get_env_var("NIDS_SENSOR_ID") ?? "sensor-lab-01", "type": "zeek", "log_type": lt,
+           "key": to_string(e.uid) ?? "", "event": e}
+
+sinks:
+  kafka_eve:
+    type: kafka
+    inputs: [eve_envelope]
+    bootstrap_servers: "redpanda:9092"   # lab broker; Vector 0.64 does not expand env vars here
+    topic: sensor.eve
+    key_field: key                 # same flow -> same partition -> ordered
+    encoding: {codec: json, except_fields: [key]}
+    compression: zstd
+    librdkafka_options: {"linger.ms": "20", "acks": "all", "enable.idempotence": "true", "message.timeout.ms": "0"}
+    buffer: {type: disk, max_size: 268435488, when_full: block}
+
+  kafka_zeek:
+    type: kafka
+    inputs: [zeek_envelope]
+    bootstrap_servers: "redpanda:9092"   # lab broker; Vector 0.64 does not expand env vars here
+    topic: sensor.zeek
+    key_field: key
+    encoding: {codec: json, except_fields: [key]}
+    compression: zstd
+    librdkafka_options: {"linger.ms": "50", "acks": "all", "enable.idempotence": "true", "message.timeout.ms": "0"}
+    buffer: {type: disk, max_size: 268435488, when_full: block}
+
+  prometheus:
+    type: prometheus_exporter
+    inputs: [vector_metrics]
+    address: "0.0.0.0:9598"

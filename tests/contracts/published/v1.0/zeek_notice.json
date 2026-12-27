@@ -1,0 +1,67 @@
+{
+  "activity_id": 1,
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "connection_info": {
+    "protocol_name": "tcp"
+  },
+  "dst_endpoint": {
+    "criticality": "high",
+    "hostname": "web-01",
+    "ip": "172.28.0.10",
+    "owner": {
+      "name": "web-team"
+    },
+    "zone": "internal"
+  },
+  "finding_info": {
+    "analytic": {
+      "name": "Scan::Port_Scan",
+      "type": "Behavioral",
+      "uid": "Scan::Port_Scan"
+    },
+    "title": "172.28.0.66 scanned at least 15 unique ports",
+    "types": [
+      "zeek-notice"
+    ],
+    "uid": "Scan::Port_Scan"
+  },
+  "metadata": {
+    "enrichment": {
+      "assets_version": 1,
+      "providers": [
+        "zone",
+        "assets",
+        "cidr:geo-lab.json"
+      ]
+    },
+    "log_name": "zeek.notice",
+    "original_ref": {
+      "offset": 102,
+      "partition": 0,
+      "topic": "sensor.zeek"
+    },
+    "product": {
+      "name": "nids",
+      "vendor_name": "nids-lab"
+    },
+    "sensor_id": "sensor-lab-01",
+    "uid": "604cd372-86f7-586b-8e3c-6a45b972c414",
+    "version": "1.0"
+  },
+  "severity": "Medium",
+  "severity_id": 3,
+  "src_endpoint": {
+    "criticality": "low",
+    "hostname": "lab-net",
+    "ip": "172.28.0.66",
+    "owner": {
+      "name": "soc-lab"
+    },
+    "zone": "internal"
+  },
+  "time": 1797412506000,
+  "time_dt": "2026-12-16T09:15:06.000Z",
+  "type_uid": 200401
+}

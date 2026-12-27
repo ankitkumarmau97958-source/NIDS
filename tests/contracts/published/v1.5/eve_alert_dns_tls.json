@@ -1,0 +1,77 @@
+{
+  "activity_id": 1,
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "connection_info": {
+    "app_proto": "dns",
+    "protocol_name": "udp"
+  },
+  "dst_endpoint": {
+    "autonomous_system": {
+      "name": "TEST-NET-1 Lab Transit",
+      "number": 64496
+    },
+    "ip": "192.0.2.53",
+    "location": {
+      "country": "US"
+    },
+    "port": 53,
+    "zone": "external"
+  },
+  "finding_info": {
+    "analytic": {
+      "name": "ET DNS query to .test",
+      "type": "Rule",
+      "uid": "2027863",
+      "version": "2"
+    },
+    "title": "ET DNS query to .test",
+    "types": [
+      "Misc activity"
+    ],
+    "uid": "1:2027863:2"
+  },
+  "metadata": {
+    "enrichment": {
+      "assets_version": 1,
+      "providers": [
+        "zone",
+        "assets",
+        "cidr:geo-lab.json"
+      ]
+    },
+    "log_name": "suricata.alert",
+    "original_ref": {
+      "offset": 43,
+      "partition": 1,
+      "topic": "sensor.eve"
+    },
+    "product": {
+      "name": "nids",
+      "vendor_name": "nids-lab"
+    },
+    "sensor_id": "sensor-lab-01",
+    "uid": "3ab9b131-3e9e-5f2e-b121-1dbcb8f1c472",
+    "version": "1.5"
+  },
+  "query": {
+    "hostname": "c2.badcorp.test",
+    "type": "A"
+  },
+  "severity": "Medium",
+  "severity_id": 3,
+  "src_endpoint": {
+    "criticality": "medium",
+    "hostname": "hr-laptop-12",
+    "ip": "172.28.0.25",
+    "owner": {
+      "name": "hr-dept"
+    },
+    "port": 53001,
+    "zone": "internal"
+  },
+  "time": 1797412860000,
+  "time_dt": "2026-12-16T09:21:00.000Z",
+  "type_uid": 200401
+}

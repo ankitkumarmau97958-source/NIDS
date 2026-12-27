@@ -1,0 +1,74 @@
+{
+  "activity_id": 6,
+  "category_uid": 4,
+  "class_name": "Network Activity",
+  "class_uid": 4001,
+  "connection_info": {
+    "protocol_name": "",
+    "uid": "CFile1"
+  },
+  "dst_endpoint": {
+    "criticality": "medium",
+    "hostname": "hr-laptop-12",
+    "ip": "172.28.0.25",
+    "owner": {
+      "name": "hr-dept"
+    },
+    "port": 41010,
+    "zone": "internal"
+  },
+  "file": {
+    "hashes": [
+      {
+        "algorithm": "SHA-256",
+        "value": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f"
+      },
+      {
+        "algorithm": "MD5",
+        "value": "44d88612fea8a8f36de82e1278abb02f"
+      }
+    ],
+    "mime_type": "application/x-dosexec",
+    "name": "payload.exe"
+  },
+  "metadata": {
+    "enrichment": {
+      "assets_version": 1,
+      "providers": [
+        "zone",
+        "assets",
+        "cidr:geo-lab.json"
+      ]
+    },
+    "log_name": "zeek.files",
+    "original_ref": {
+      "offset": 10,
+      "partition": 2,
+      "topic": "sensor.zeek"
+    },
+    "product": {
+      "name": "nids",
+      "vendor_name": "nids-lab"
+    },
+    "sensor_id": "sensor-lab-01",
+    "uid": "aa62bca9-ae6c-59cc-8e93-c0e30752f67b",
+    "version": "1.6"
+  },
+  "severity": "Informational",
+  "severity_id": 1,
+  "src_endpoint": {
+    "autonomous_system": {
+      "name": "TEST-NET-2 Lab Hosting",
+      "number": 64497
+    },
+    "ip": "198.51.100.50",
+    "location": {
+      "country": "DE"
+    },
+    "port": 80,
+    "zone": "external"
+  },
+  "time": 1797412509000,
+  "time_dt": "2026-12-16T09:15:09.000Z",
+  "type_uid": 400106
+}

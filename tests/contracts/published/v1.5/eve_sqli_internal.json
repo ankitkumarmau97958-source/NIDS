@@ -1,0 +1,72 @@
+{
+  "activity_id": 1,
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "connection_info": {
+    "app_proto": "http",
+    "community_uid": "1:hO+sN4H+MG5MY/8hIrXPqc4ZQz0=",
+    "protocol_name": "tcp"
+  },
+  "dst_endpoint": {
+    "criticality": "high",
+    "hostname": "web-01",
+    "ip": "172.28.0.10",
+    "owner": {
+      "name": "web-team"
+    },
+    "port": 80,
+    "zone": "internal"
+  },
+  "finding_info": {
+    "analytic": {
+      "name": "NIDS LOCAL SQL injection attempt (UNION SELECT)",
+      "type": "Rule",
+      "uid": "1000003",
+      "version": "2"
+    },
+    "title": "NIDS LOCAL SQL injection attempt (UNION SELECT)",
+    "types": [
+      "Web Application Attack"
+    ],
+    "uid": "1:1000003:2"
+  },
+  "metadata": {
+    "enrichment": {
+      "assets_version": 1,
+      "providers": [
+        "zone",
+        "assets",
+        "cidr:geo-lab.json"
+      ]
+    },
+    "log_name": "suricata.alert",
+    "original_ref": {
+      "offset": 41,
+      "partition": 0,
+      "topic": "sensor.eve"
+    },
+    "product": {
+      "name": "nids",
+      "vendor_name": "nids-lab"
+    },
+    "sensor_id": "sensor-lab-01",
+    "uid": "71e47e02-e803-5d38-ba62-61aa60fa2df2",
+    "version": "1.5"
+  },
+  "severity": "High",
+  "severity_id": 4,
+  "src_endpoint": {
+    "criticality": "low",
+    "hostname": "lab-net",
+    "ip": "172.28.0.66",
+    "owner": {
+      "name": "soc-lab"
+    },
+    "port": 51544,
+    "zone": "internal"
+  },
+  "time": 1797412502123,
+  "time_dt": "2026-12-16T09:15:02.123Z",
+  "type_uid": 200401
+}

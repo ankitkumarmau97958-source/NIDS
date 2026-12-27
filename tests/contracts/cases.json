@@ -1,0 +1,412 @@
+[
+  {
+    "name": "eve_sqli_internal",
+    "topic": "sensor.eve",
+    "partition": 0,
+    "offset": 41,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "eve",
+      "event": {
+        "timestamp": "2026-12-16T09:15:02.123456+0000",
+        "flow_id": 1234567,
+        "event_type": "alert",
+        "src_ip": "172.28.0.66",
+        "src_port": 51544,
+        "dest_ip": "172.28.0.10",
+        "dest_port": 80,
+        "proto": "TCP",
+        "app_proto": "http",
+        "community_id": "1:hO+sN4H+MG5MY/8hIrXPqc4ZQz0=",
+        "alert": {
+          "action": "allowed",
+          "gid": 1,
+          "signature_id": 1000003,
+          "rev": 2,
+          "signature": "NIDS LOCAL SQL injection attempt (UNION SELECT)",
+          "category": "Web Application Attack",
+          "severity": 1
+        }
+      }
+    }
+  },
+  {
+    "name": "eve_c2_external",
+    "topic": "sensor.eve",
+    "partition": 2,
+    "offset": 7,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-dc1-01",
+      "type": "eve",
+      "event": {
+        "timestamp": "2026-12-16T10:22:31.123+0530",
+        "event_type": "alert",
+        "src_ip": "172.28.0.25",
+        "src_port": 49822,
+        "dest_ip": "203.0.113.50",
+        "dest_port": 443,
+        "proto": "TCP",
+        "app_proto": "tls",
+        "alert": {
+          "gid": 1,
+          "signature_id": 2034567,
+          "rev": 4,
+          "signature": "ET MALWARE Test C2 beacon",
+          "category": "A Network Trojan was detected",
+          "severity": 2
+        }
+      }
+    }
+  },
+  {
+    "name": "eve_ipv6_low",
+    "topic": "sensor.eve",
+    "partition": 1,
+    "offset": 0,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "eve",
+      "event": {
+        "timestamp": "2026-12-16T00:00:00.000000+0000",
+        "event_type": "alert",
+        "src_ip": "2001:db8::1",
+        "dest_ip": "fd00::10",
+        "proto": "ICMP",
+        "alert": {
+          "signature_id": 1000004,
+          "signature": "NIDS LOCAL ICMP flood",
+          "category": "Attempted Denial of Service",
+          "severity": 3
+        }
+      }
+    }
+  },
+  {
+    "name": "zeek_conn",
+    "topic": "sensor.zeek",
+    "partition": 0,
+    "offset": 100,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "zeek",
+      "log_type": "conn",
+      "event": {
+        "ts": 1797412502.5,
+        "uid": "CAbc123",
+        "id.orig_h": "172.28.0.25",
+        "id.orig_p": 40000,
+        "id.resp_h": "198.51.100.7",
+        "id.resp_p": 8080,
+        "proto": "tcp",
+        "service": "http",
+        "duration": 0.2
+      }
+    }
+  },
+  {
+    "name": "zeek_dns",
+    "topic": "sensor.zeek",
+    "partition": 1,
+    "offset": 5,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "zeek",
+      "log_type": "dns",
+      "event": {
+        "ts": 1797412503.25,
+        "uid": "CDns1",
+        "id.orig_h": "172.28.0.25",
+        "id.orig_p": 53000,
+        "id.resp_h": "192.0.2.53",
+        "id.resp_p": 53,
+        "proto": "udp",
+        "query": "example.org"
+      }
+    }
+  },
+  {
+    "name": "zeek_http_post",
+    "topic": "sensor.zeek",
+    "partition": 2,
+    "offset": 9,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "zeek",
+      "log_type": "http",
+      "event": {
+        "ts": 1797412504,
+        "uid": "CHttp1",
+        "id.orig_h": "172.28.0.66",
+        "id.orig_p": 41000,
+        "id.resp_h": "172.28.0.10",
+        "id.resp_p": 80,
+        "method": "POST",
+        "uri": "/login"
+      }
+    }
+  },
+  {
+    "name": "zeek_ssh",
+    "topic": "sensor.zeek",
+    "partition": 0,
+    "offset": 101,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "zeek",
+      "log_type": "ssh",
+      "event": {
+        "ts": 1797412505.0,
+        "uid": "CSsh1",
+        "id.orig_h": "172.28.0.66",
+        "id.orig_p": 41022,
+        "id.resp_h": "172.28.0.10",
+        "id.resp_p": 22,
+        "proto": "tcp",
+        "auth_success": false
+      }
+    }
+  },
+  {
+    "name": "zeek_notice",
+    "topic": "sensor.zeek",
+    "partition": 0,
+    "offset": 102,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "zeek",
+      "log_type": "notice",
+      "event": {
+        "ts": 1797412506.0,
+        "note": "Scan::Port_Scan",
+        "msg": "172.28.0.66 scanned at least 15 unique ports",
+        "id.orig_h": "172.28.0.66",
+        "id.resp_h": "172.28.0.10",
+        "proto": "tcp"
+      }
+    }
+  },
+  {
+    "name": "zeek_weird_unknown_log",
+    "topic": "sensor.zeek",
+    "partition": 1,
+    "offset": 6,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "zeek",
+      "log_type": "weird",
+      "event": {
+        "ts": 1797412507.0,
+        "name": "bad_TCP_checksum",
+        "id.orig_h": "172.28.0.66",
+        "id.orig_p": 1,
+        "id.resp_h": "172.28.0.10",
+        "id.resp_p": 2
+      }
+    }
+  },
+  {
+    "name": "zeek_ssl_sni",
+    "topic": "sensor.zeek",
+    "partition": 1,
+    "offset": 7,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "zeek",
+      "log_type": "ssl",
+      "event": {
+        "ts": 1797412508.0,
+        "uid": "CTls1",
+        "id.orig_h": "172.28.0.25",
+        "id.orig_p": 49900,
+        "id.resp_h": "203.0.113.66",
+        "id.resp_p": 443,
+        "version": "TLSv13",
+        "server_name": "Apt-Exfil.TEST"
+      }
+    }
+  },
+  {
+    "name": "zeek_files_hash",
+    "topic": "sensor.zeek",
+    "partition": 2,
+    "offset": 10,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "zeek",
+      "log_type": "files",
+      "event": {
+        "ts": 1797412509.0,
+        "uid": "CFile1",
+        "id.orig_h": "198.51.100.50",
+        "id.orig_p": 80,
+        "id.resp_h": "172.28.0.25",
+        "id.resp_p": 41010,
+        "filename": "payload.exe",
+        "mime_type": "application/x-dosexec",
+        "md5": "44D88612FEA8A8F36DE82E1278ABB02F",
+        "sha256": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f"
+      }
+    }
+  },
+  {
+    "name": "zeek_http_full_url",
+    "topic": "sensor.zeek",
+    "partition": 0,
+    "offset": 103,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "zeek",
+      "log_type": "http",
+      "event": {
+        "ts": 1797412510.0,
+        "uid": "CHttp2",
+        "id.orig_h": "172.28.0.25",
+        "id.orig_p": 41011,
+        "id.resp_h": "198.51.100.50",
+        "id.resp_p": 80,
+        "method": "GET",
+        "host": "malware-drop.test:80",
+        "uri": "/payload.exe",
+        "user_agent": "curl/8.5"
+      }
+    }
+  },
+  {
+    "name": "eve_alert_with_app_layer",
+    "topic": "sensor.eve",
+    "partition": 0,
+    "offset": 42,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "eve",
+      "event": {
+        "timestamp": "2026-12-16T09:20:00.000000+0000",
+        "event_type": "alert",
+        "src_ip": "172.28.0.25",
+        "src_port": 41012,
+        "dest_ip": "198.51.100.50",
+        "dest_port": 80,
+        "proto": "TCP",
+        "app_proto": "http",
+        "http": {
+          "hostname": "malware-drop.test",
+          "url": "/payload.exe",
+          "http_method": "GET",
+          "http_user_agent": "curl/8.5"
+        },
+        "alert": {
+          "signature_id": 2019714,
+          "gid": 1,
+          "rev": 3,
+          "severity": 1,
+          "signature": "ET POLICY exe download",
+          "category": "Potential Corporate Privacy Violation"
+        }
+      }
+    }
+  },
+  {
+    "name": "eve_alert_dns_tls",
+    "topic": "sensor.eve",
+    "partition": 1,
+    "offset": 43,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "eve",
+      "event": {
+        "timestamp": "2026-12-16T09:21:00.000000+0000",
+        "event_type": "alert",
+        "src_ip": "172.28.0.25",
+        "src_port": 53001,
+        "dest_ip": "192.0.2.53",
+        "dest_port": 53,
+        "proto": "UDP",
+        "app_proto": "dns",
+        "dns": {
+          "queries": [
+            {
+              "rrname": "C2.BadCorp.test.",
+              "rrtype": "A"
+            }
+          ]
+        },
+        "alert": {
+          "signature_id": 2027863,
+          "gid": 1,
+          "rev": 2,
+          "severity": 2,
+          "signature": "ET DNS query to .test",
+          "category": "Misc activity"
+        }
+      }
+    }
+  },
+  {
+    "name": "zeek_conn_flow",
+    "topic": "sensor.zeek",
+    "partition": 0,
+    "offset": 1100,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "zeek",
+      "log_type": "conn",
+      "event": {
+        "ts": 1797412502.5,
+        "uid": "CFlow1",
+        "id.orig_h": "172.28.0.25",
+        "id.orig_p": 40000,
+        "id.resp_h": "203.0.113.9",
+        "id.resp_p": 443,
+        "proto": "tcp",
+        "service": "ssl",
+        "duration": 12.3456,
+        "orig_bytes": 5242880,
+        "resp_bytes": 4096,
+        "orig_pkts": 3700,
+        "resp_pkts": 1800,
+        "conn_state": "SF",
+        "history": "ShADadfF",
+        "orig_ip_bytes": 5390880,
+        "resp_ip_bytes": 76096
+      }
+    }
+  },
+  {
+    "name": "zeek_ssh_success",
+    "topic": "sensor.zeek",
+    "partition": 0,
+    "offset": 1101,
+    "envelope": {
+      "v": 1,
+      "sensor_id": "sensor-lab-01",
+      "type": "zeek",
+      "log_type": "ssh",
+      "event": {
+        "ts": 1797412505.0,
+        "uid": "CSsh2",
+        "id.orig_h": "172.28.0.66",
+        "id.orig_p": 41022,
+        "id.resp_h": "172.28.0.10",
+        "id.resp_p": 22,
+        "proto": "tcp",
+        "auth_success": true,
+        "auth_attempts": 1
+      }
+    }
+  }
+]

@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+data/output/
+data/pcaps/*.pcap
+data/datasets/
+data/pcaps/lab-flows/
+data/pcaps/behavior/
+data/pcaps/office/
+build/
+node_modules/
+web-ui/dist/
+.pytest_cache/
+*.log
+data/probe.pcap
+.env

@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://nids.local/schemas/nids-label.json",
+  "title": "NIDS analyst label v1",
+  "description": "An analyst's verdict on one alert (topic `labels`, key = alert_id, compacted: the latest revision of each alert's verdict wins). Labels on ML alerts carry the model input row, so they can become training rows. Contract: fields may be added, never removed, renamed or retyped within major version 1.",
+  "type": "object",
+  "required": ["v", "label_uid", "revision", "alert_id", "sid", "verdict", "label", "analyst", "labelled_at"],
+  "additionalProperties": false,
+  "properties": {
+    "v": {"const": 1},
+    "label_uid": {"type": "string", "format": "uuid", "description": "uuid5(alert_id|revision): stable across re-publication"},
+    "revision": {"type": "integer", "minimum": 1, "description": "1 for the first verdict on the alert, +1 for every change"},
+    "alert_id": {"type": "string", "format": "uuid"},
+    "finding_uid": {"type": "string", "description": "metadata.uid of the finding, empty for sensor alerts"},
+    "sid": {"type": "integer", "minimum": 0},
+    "signature": {"type": "string", "maxLength": 300},
+    "sensor_id": {"type": "string", "maxLength": 128},
+    "src_ip": {"type": "string", "maxLength": 64},
+    "dest_ip": {"type": "string", "maxLength": 64},
+    "alert_time": {"type": "string", "format": "date-time"},
+    "verdict": {"enum": ["true_positive", "false_positive"]},
+    "label": {"enum": [0, 1], "description": "1 = malicious / anomalous (true positive), 0 = benign (false positive)"},
+    "analyst": {"type": "string", "maxLength": 64},
+    "note": {"type": "string", "maxLength": 2000},
+    "labelled_at": {"type": "string", "format": "date-time"},
+    "model": {"type": "string", "maxLength": 128, "description": "model that raised the alert (ML alerts only)"},
+    "input": {"type": "array", "items": {"type": "number"}, "maxItems": 256,
+              "description": "the model's input row (ML alerts only), in the model's feature order"}
+  }
+}

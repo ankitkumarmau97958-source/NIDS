@@ -1,0 +1,9 @@
+{
+  "1400001": [{"ioc_value": "badcorp.test", "ioc_type": "domain", "threat_type": "botnet_cc", "malware_printable": "Cobalt Strike",
+               "confidence_level": 90, "first_seen_utc": "2026-12-14 10:00:00", "tags": "c2,cobaltstrike", "reference": "lab"}],
+  "1400002": [{"ioc_value": "192.0.2.200:4444", "ioc_type": "ip:port", "threat_type": "botnet_cc", "malware_printable": "AsyncRAT",
+               "confidence_level": 75, "first_seen_utc": "2026-12-14 11:00:00", "tags": "rat", "reference": ""}],
+  "1400003": [{"ioc_value": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f", "ioc_type": "sha256_hash",
+               "threat_type": "payload", "malware_printable": "EICAR test file", "confidence_level": 100, "tags": "eicar"}],
+  "1400004": [{"ioc_value": "x", "ioc_type": "ja3_fingerprint", "threat_type": "botnet_cc", "confidence_level": 50}]
+}

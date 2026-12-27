@@ -1,0 +1,6 @@
+[
+  {"cidr": "172.28.0.10/32", "name": "web-01", "owner": "web-team", "criticality": "high", "tags": ["dmz"]},
+  {"cidr": "172.28.0.25/32", "name": "hr-laptop-12", "owner": "hr-dept", "criticality": "medium"},
+  {"cidr": "172.28.0.0/24", "name": "lab-net", "owner": "soc-lab", "criticality": "low"},
+  {"cidr": "fd00::/64", "name": "v6-lab", "criticality": "medium"}
+]

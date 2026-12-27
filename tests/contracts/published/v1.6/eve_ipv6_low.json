@@ -1,0 +1,60 @@
+{
+  "activity_id": 1,
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "connection_info": {
+    "protocol_name": "icmp"
+  },
+  "dst_endpoint": {
+    "criticality": "medium",
+    "hostname": "v6-lab",
+    "ip": "fd00::10",
+    "zone": "internal"
+  },
+  "finding_info": {
+    "analytic": {
+      "name": "NIDS LOCAL ICMP flood",
+      "type": "Rule",
+      "uid": "1000004",
+      "version": "0"
+    },
+    "title": "NIDS LOCAL ICMP flood",
+    "types": [
+      "Attempted Denial of Service"
+    ],
+    "uid": "1:1000004:0"
+  },
+  "metadata": {
+    "enrichment": {
+      "assets_version": 1,
+      "providers": [
+        "zone",
+        "assets",
+        "cidr:geo-lab.json"
+      ]
+    },
+    "log_name": "suricata.alert",
+    "original_ref": {
+      "offset": 0,
+      "partition": 1,
+      "topic": "sensor.eve"
+    },
+    "product": {
+      "name": "nids",
+      "vendor_name": "nids-lab"
+    },
+    "sensor_id": "sensor-lab-01",
+    "uid": "2543cc8d-4285-59f3-bcb2-1af617d71aa7",
+    "version": "1.6"
+  },
+  "severity": "Low",
+  "severity_id": 2,
+  "src_endpoint": {
+    "ip": "2001:db8::1",
+    "zone": "external"
+  },
+  "time": 1797379200000,
+  "time_dt": "2026-12-16T00:00:00.000Z",
+  "type_uid": 200401
+}

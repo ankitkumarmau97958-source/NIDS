@@ -1,0 +1,9 @@
+{
+  "benign":          {"expected_sids": []},
+  "portscan":        {"expected_sids": [1000001]},
+  "ssh_bruteforce":  {"expected_sids": [1000002]},
+  "sqli":            {"expected_sids": [1000003]},
+  "icmp_flood":      {"expected_sids": [1000004]},
+  "dns_tunnel":      {"expected_sids": [1000005]},
+  "path_traversal":  {"expected_sids": [1000006]}
+}

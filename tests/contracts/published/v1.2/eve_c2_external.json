@@ -1,0 +1,73 @@
+{
+  "activity_id": 1,
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "connection_info": {
+    "app_proto": "tls",
+    "protocol_name": "tcp"
+  },
+  "dst_endpoint": {
+    "autonomous_system": {
+      "name": "TEST-NET-3 Lab Cloud",
+      "number": 64498
+    },
+    "ip": "203.0.113.50",
+    "location": {
+      "country": "NL"
+    },
+    "port": 443,
+    "zone": "external"
+  },
+  "finding_info": {
+    "analytic": {
+      "name": "ET MALWARE Test C2 beacon",
+      "type": "Rule",
+      "uid": "2034567",
+      "version": "4"
+    },
+    "title": "ET MALWARE Test C2 beacon",
+    "types": [
+      "A Network Trojan was detected"
+    ],
+    "uid": "1:2034567:4"
+  },
+  "metadata": {
+    "enrichment": {
+      "assets_version": 1,
+      "providers": [
+        "zone",
+        "assets",
+        "cidr:geo-lab.json"
+      ]
+    },
+    "log_name": "suricata.alert",
+    "original_ref": {
+      "offset": 7,
+      "partition": 2,
+      "topic": "sensor.eve"
+    },
+    "product": {
+      "name": "nids",
+      "vendor_name": "nids-lab"
+    },
+    "sensor_id": "sensor-dc1-01",
+    "uid": "257af970-7321-5346-ad3b-e42628d1017f",
+    "version": "1.2"
+  },
+  "severity": "Medium",
+  "severity_id": 3,
+  "src_endpoint": {
+    "criticality": "medium",
+    "hostname": "hr-laptop-12",
+    "ip": "172.28.0.25",
+    "owner": {
+      "name": "hr-dept"
+    },
+    "port": 49822,
+    "zone": "internal"
+  },
+  "time": 1797396751123,
+  "time_dt": "2026-12-16T04:52:31.123Z",
+  "type_uid": 200401
+}

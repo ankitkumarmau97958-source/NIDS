@@ -1,0 +1,57 @@
+{
+  "activity_id": 6,
+  "category_uid": 4,
+  "class_name": "Network Activity",
+  "class_uid": 4001,
+  "connection_info": {
+    "protocol_name": ""
+  },
+  "dst_endpoint": {
+    "criticality": "high",
+    "hostname": "web-01",
+    "ip": "172.28.0.10",
+    "owner": {
+      "name": "web-team"
+    },
+    "port": 2,
+    "zone": "internal"
+  },
+  "metadata": {
+    "enrichment": {
+      "assets_version": 1,
+      "providers": [
+        "zone",
+        "assets",
+        "cidr:geo-lab.json"
+      ]
+    },
+    "log_name": "zeek.weird",
+    "original_ref": {
+      "offset": 6,
+      "partition": 1,
+      "topic": "sensor.zeek"
+    },
+    "product": {
+      "name": "nids",
+      "vendor_name": "nids-lab"
+    },
+    "sensor_id": "sensor-lab-01",
+    "uid": "48dcf3ba-bcb4-55b2-9fc8-bae2498cf024",
+    "version": "1.0"
+  },
+  "severity": "Informational",
+  "severity_id": 1,
+  "src_endpoint": {
+    "criticality": "low",
+    "hostname": "lab-net",
+    "ip": "172.28.0.66",
+    "owner": {
+      "name": "soc-lab"
+    },
+    "port": 1,
+    "zone": "internal"
+  },
+  "time": 1797412507000,
+  "time_dt": "2026-12-16T09:15:07.000Z",
+  "type_uid": 400106
+}

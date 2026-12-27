@@ -1,0 +1,159 @@
+{
+  "name": "flow-xgb",
+  "version": 1,
+  "created": "2026-12-19T12:30:19Z",
+  "task": "binary: malicious flow",
+  "features": [
+    "duration_s",
+    "log_duration",
+    "packets_out",
+    "packets_in",
+    "packets_total",
+    "packets_ratio_out",
+    "packets_per_s",
+    "ip_bytes_out",
+    "ip_bytes_in",
+    "ip_bytes_ratio_out",
+    "mean_ip_pkt_out",
+    "mean_ip_pkt_in",
+    "ip_bytes_per_s",
+    "log_ip_bytes_out",
+    "log_ip_bytes_in",
+    "proto_tcp",
+    "proto_udp",
+    "proto_icmp",
+    "proto_other",
+    "failed",
+    "established",
+    "state_S0",
+    "state_S1",
+    "state_SF",
+    "state_REJ",
+    "state_S2",
+    "state_S3",
+    "state_RSTO",
+    "state_RSTR",
+    "state_RSTOS0",
+    "state_RSTRH",
+    "state_SH",
+    "state_SHR",
+    "state_OTH",
+    "ct_srv_src",
+    "ct_dst_ltm",
+    "ct_src_ltm",
+    "ct_src_dport_ltm",
+    "ct_dst_sport_ltm",
+    "ct_dst_src_ltm",
+    "ct_srv_dst"
+  ],
+  "threshold": 0.7,
+  "sha256": "253a4b4d11cd350cb71d2ac05e093723bed2c71b7a90e157982162e6e043b90e",
+  "params": {
+    "n_estimators": 400,
+    "max_depth": 8,
+    "learning_rate": 0.1,
+    "subsample": 0.9,
+    "colsample_bytree": 0.9,
+    "min_child_weight": 1,
+    "tree_method": "hist",
+    "random_state": 42,
+    "n_jobs": 1,
+    "eval_metric": "logloss"
+  },
+  "training_data": {
+    "unsw-nb15": {
+      "UNSW_NB15_training-set.csv": "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa",
+      "UNSW_NB15_testing-set.csv": "734fe6642edf758f7c94d7d9149426b49d202fe8e7bf0bef47392489c3c0a559"
+    },
+    "unsw_rows_used": 206138,
+    "lab_seed": 1,
+    "lab_rows": 3714
+  },
+  "metrics": {
+    "unsw_holdout_20pct": {
+      "n": 51535,
+      "positives": 32935,
+      "f1": 0.9561,
+      "precision": 0.987,
+      "recall": 0.927,
+      "accuracy": 0.9456,
+      "fpr": 0.0216,
+      "roc_auc": 0.9925
+    },
+    "lab_seed2": {
+      "n": 3708,
+      "positives": 1208,
+      "f1": 0.9971,
+      "precision": 0.9951,
+      "recall": 0.9992,
+      "accuracy": 0.9981,
+      "fpr": 0.0024,
+      "roc_auc": 1.0
+    },
+    "unsw_official_split": {
+      "n": 82332,
+      "positives": 45332,
+      "f1": 0.9104,
+      "precision": 0.8714,
+      "recall": 0.9531,
+      "accuracy": 0.8967,
+      "fpr": 0.1724,
+      "roc_auc": 0.9787
+    },
+    "unsw_official_per_category": {
+      "Analysis": {
+        "n": 677,
+        "detected": 0.9217
+      },
+      "Backdoor": {
+        "n": 583,
+        "detected": 0.9966
+      },
+      "DoS": {
+        "n": 4089,
+        "detected": 0.9946
+      },
+      "Exploits": {
+        "n": 11132,
+        "detected": 0.9851
+      },
+      "Fuzzers": {
+        "n": 6062,
+        "detected": 0.6942
+      },
+      "Generic": {
+        "n": 18871,
+        "detected": 0.9994
+      },
+      "Normal": {
+        "n": 37000,
+        "flagged": 0.1724
+      },
+      "Reconnaissance": {
+        "n": 3496,
+        "detected": 0.9983
+      },
+      "Shellcode": {
+        "n": 378,
+        "detected": 0.9762
+      },
+      "Worms": {
+        "n": 44,
+        "detected": 1.0
+      }
+    }
+  },
+  "onnx_parity_max_abs_diff": 2.980232238769531e-07,
+  "explainer": {
+    "file": "explainer.npz",
+    "sha256": "cff6b89fc625470b516bea371ee77f6bc8ed2812c32355ca2050155aeded0983",
+    "method": "treeshap",
+    "output": "log-odds",
+    "base": 0.2472730129957199,
+    "parity_max_abs_diff": 2.996571393687475e-06
+  },
+  "libs": {
+    "xgboost": "3.2.0",
+    "onnxmltools": "1.17.0"
+  }
+}

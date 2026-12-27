@@ -1,0 +1,60 @@
+{
+  "activity_id": 6,
+  "category_uid": 4,
+  "class_name": "SSH Activity",
+  "class_uid": 4007,
+  "connection_info": {
+    "protocol_name": "tcp",
+    "uid": "CSsh1"
+  },
+  "dst_endpoint": {
+    "criticality": "high",
+    "hostname": "web-01",
+    "ip": "172.28.0.10",
+    "owner": {
+      "name": "web-team"
+    },
+    "port": 22,
+    "zone": "internal"
+  },
+  "metadata": {
+    "enrichment": {
+      "assets_version": 1,
+      "providers": [
+        "zone",
+        "assets",
+        "cidr:geo-lab.json"
+      ]
+    },
+    "log_name": "zeek.ssh",
+    "original_ref": {
+      "offset": 101,
+      "partition": 0,
+      "topic": "sensor.zeek"
+    },
+    "product": {
+      "name": "nids",
+      "vendor_name": "nids-lab"
+    },
+    "sensor_id": "sensor-lab-01",
+    "uid": "10cee56d-c015-59a5-9622-5d4356fbdf2d",
+    "version": "1.2"
+  },
+  "severity": "Informational",
+  "severity_id": 1,
+  "src_endpoint": {
+    "criticality": "low",
+    "hostname": "lab-net",
+    "ip": "172.28.0.66",
+    "owner": {
+      "name": "soc-lab"
+    },
+    "port": 41022,
+    "zone": "internal"
+  },
+  "status": "Failure",
+  "status_id": 2,
+  "time": 1797412505000,
+  "time_dt": "2026-12-16T09:15:05.000Z",
+  "type_uid": 400706
+}

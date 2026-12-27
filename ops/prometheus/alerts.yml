@@ -1,0 +1,139 @@
+groups:
+  - name: nids-fleet
+    rules:
+      - alert: SensorOffline
+        expr: nids_sensor_up == 0
+        for: 10s
+        labels: {severity: critical}
+        annotations:
+          summary: "Sensor {{ $labels.sensor_id }} ({{ $labels.site }}) is offline"
+          description: "No heartbeat for {{ $value }}; its shipper buffers events locally until it reconnects."
+      - alert: SensorRulesOutOfSync
+        expr: nids_sensor_up == 1 and nids_sensor_rules_in_sync == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Sensor {{ $labels.sensor_id }} does not run the desired custom ruleset"
+      - alert: SensorPacketDrops
+        expr: rate(nids_sensor_drops[5m]) > 0.01 * rate(nids_sensor_packets[5m])
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Sensor {{ $labels.sensor_id }} drops more than 1% of packets"
+      - alert: ShipperUnreachable
+        expr: up{job="shipper"} == 0
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "Shipper of {{ $labels.sensor_id }} cannot be scraped (site offline?)"
+  - name: nids-pipeline
+    rules:
+      - alert: PipelineServiceDown
+        expr: up{job=~"ingestor|enricher|ti|behavior|mlscore|anomaly|labeler|alerter|fleet"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.job }} is down"
+      - alert: DeadLetters
+        expr: increase(nids_ingestor_dead_lettered[10m]) > 0 or increase(nids_enricher_dead_lettered[10m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Events are being dead-lettered ({{ $labels.job }})"
+      - alert: IngestStalled
+        expr: rate(nids_ingestor_consumed[2m]) == 0 and on() sum(rate(nids_sensor_packets[2m])) > 0
+        for: 3m
+        labels: {severity: critical}
+        annotations:
+          summary: "Sensors see traffic but nothing is being ingested"
+  - name: nids-ml
+    rules:
+      - alert: ModelInputDrift
+        expr: nids_mlscore_drift_psi_max >= nids_mlscore_drift_threshold
+        labels: {severity: warning}
+        annotations:
+          summary: "Flow-classifier inputs drifted (PSI {{ $value }}): check the model before trusting its alerts"
+          description: "The last drift window differs from the reference; the drift finding in the console names the features."
+      - alert: ModelRegistryUnreachable
+        expr: nids_mlscore_registry_ok == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "The flow classifier cannot reach the model registry (it keeps serving its current model)"
+      - alert: ChallengerDisagrees
+        expr: increase(nids_mlscore_shadow_disagree[15m]) > 0.05 * increase(nids_mlscore_shadow_scored[15m])
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "The challenger model disagrees with the champion on more than 5% of flows"
+  - name: nids-incidents
+    rules:
+      - alert: HighRiskIncident
+        expr: nids_correlator_high_risk_incidents > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $value }} open incident(s) with risk >= 70: a multi-stage attack is likely in progress"
+          description: "Open the Incidents tab in the console; the incident's kill chain and timeline show the stages."
+      - alert: CorrelatorDown
+        expr: up{job="correlator"} == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "The correlator is down: findings still alert, but no incidents are built"
+      - alert: CaseSlaBreached
+        expr: nids_correlator_cases_sla_breached > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value }} open case(s) past their SLA (acknowledge or resolve)"
+          description: "Cases tab, view 'SLA breached'. Each breach is also recorded on the case timeline."
+      - alert: InlineIPSBypassed
+        expr: nids_ipsguard_inline == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Inline IPS on {{ $labels.sensor_id }} is not inspecting (engine down or hung): traffic passes uninspected"
+          description: "Fail-open keeps the network up. Restart the engine (ips-engine); the guard re-enables inspection by itself."
+      - alert: RetroHuntFailing
+        expr: increase(nids_retrohunt_hunts_failed[30m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "A retro-hunt failed: an indicator was not searched for in stored history"
+          description: "See /api/v1/retrohunts (status failed, error); POST /api/v1/retrohunts re-runs it."
+      - alert: RetroHuntBacklog
+        expr: nids_retrohunt_queue_depth > 50
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value }} retro-hunts are waiting"
+          description: "A large feed import queued many indicators; they are hunted one at a time."
+      - alert: ReportOverdue
+        expr: max by (key) (nids_reporter_slot_lag_seconds) > 600
+        labels: {severity: warning}
+        annotations:
+          summary: "The scheduled report '{{ $labels.key }}' is {{ $value | humanizeDuration }} overdue"
+          description: "Check the reporter's last_error (http://127.0.0.1:18013) and the Reports tab."
+      - alert: ReporterDown
+        expr: up{job="reporter"} == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "The reporter is down: scheduled reports are not generated"
+          description: "When it is back, it generates the latest missed slot of each schedule."
+      - alert: ResponseAwaitingApproval
+        expr: nids_responder_oldest_pending_seconds > 900
+        labels: {severity: warning}
+        annotations:
+          summary: "A proposed block has waited {{ $value | humanizeDuration }} for approval"
+          description: "Response tab, 'Awaiting approval'. Approve or reject it, or it expires."
+      - alert: ResponseActionFailed
+        expr: increase(nids_responder_failed[15m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "An approved block could not be applied on {{ $labels.backend }}"
+          description: "The action is marked failed with the backend's error; the address is NOT blocked."
+      - alert: ResponderDown
+        expr: up{job="responder"} == 0 or nids_responder_backend_up == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "The responder for {{ $labels.backend }} is down: approved blocks are not applied or removed"
+          description: "Blocks already applied stay until their kernel timeout ends."

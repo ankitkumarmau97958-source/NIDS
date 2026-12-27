@@ -1,0 +1,9 @@
+{"response": {"Attribute": [
+  {"id": "9001", "event_id": "77", "type": "domain", "category": "Network activity", "to_ids": true, "value": "apt-exfil.test",
+   "Event": {"info": "APT-LAB exfiltration infrastructure"}, "Tag": [{"name": "tlp:amber"}, {"name": "apt-lab"}]},
+  {"id": "9002", "event_id": "77", "type": "ip-dst|port", "category": "Network activity", "to_ids": true, "value": "192.0.2.201|8443",
+   "Event": {"info": "APT-LAB exfiltration infrastructure"}, "Tag": []},
+  {"id": "9003", "event_id": "78", "type": "hostname", "category": "Network activity", "to_ids": false, "value": "not-for-ids.test",
+   "Event": {"info": "context only"}},
+  {"id": "9004", "event_id": "78", "type": "comment", "category": "Other", "to_ids": false, "value": "free text"}
+]}}

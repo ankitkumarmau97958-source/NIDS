@@ -1,0 +1,10 @@
+[
+  {"name": "abuse.ch-feodo", "kind": "feodo", "interval_seconds": 600, "ttl_days": 7, "url": "http://feeds/feodo/ipblocklist.json"},
+  {"name": "abuse.ch-urlhaus", "kind": "urlhaus", "interval_seconds": 600, "ttl_days": 3, "url": "http://feeds/urlhaus/csv_recent.txt"},
+  {"name": "abuse.ch-threatfox", "kind": "threatfox", "interval_seconds": 600, "ttl_days": 7, "url": "http://feeds/threatfox/recent.json"},
+  {"name": "otx", "kind": "otx", "interval_seconds": 600, "ttl_days": 14, "api_key_env": "NIDS_OTX_API_KEY",
+   "url": "http://feeds/otx/pulses/subscribed"},
+  {"name": "misp", "kind": "misp", "interval_seconds": 600, "ttl_days": 30, "api_key_env": "NIDS_MISP_API_KEY",
+   "url": "http://feeds/misp/attributes/restSearch"},
+  {"name": "broken-feed", "kind": "feodo", "interval_seconds": 600, "url": "http://feeds/does-not-exist.json"}
+]

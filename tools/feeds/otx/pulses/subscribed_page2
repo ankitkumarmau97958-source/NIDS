@@ -1,0 +1,3 @@
+{"count": 2, "next": null, "results": [
+  {"id": "6750aa02", "name": "Lab phishing kit URLs", "tags": ["phishing"], "indicators": [
+    {"indicator": "http://phish-login.test/verify", "type": "URL", "is_active": 1}]}]}

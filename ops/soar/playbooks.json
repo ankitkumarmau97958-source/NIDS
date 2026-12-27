@@ -1,0 +1,23 @@
+{
+  "playbooks": [
+    {
+      "name": "contain-attack-source",
+      "description": "A high-risk, multi-stage incident: propose blocking its attacking sources and say so on the case. Nothing is blocked until a person approves.",
+      "enabled": true,
+      "when": {"min_risk": 80, "min_tactics": 2},
+      "steps": [
+        {"do": "block_ip", "targets": "sources", "duration": 3600, "backend": "nft-lab-01"},
+        {"do": "case_comment", "text": "Playbook {playbook} ran (incident risk {risk}): {actions}. Approve or reject under Response."}
+      ]
+    },
+    {
+      "name": "contain-c2-destination",
+      "description": "Command and control or exfiltration: propose blocking the external destination.",
+      "enabled": true,
+      "when": {"min_risk": 70, "tactics_any": ["Command and Control", "Exfiltration"]},
+      "steps": [
+        {"do": "block_ip", "targets": "external_destinations", "duration": 86400, "backend": "nft-lab-01"}
+      ]
+    }
+  ]
+}

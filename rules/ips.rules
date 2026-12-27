@@ -1,0 +1,4 @@
+# v3.5 inline IPS rules (lab). "drop" blocks inline; "alert" only reports.
+drop http any any -> $HOME_NET any (msg:"NIDS IPS block: test exploit marker in URI"; flow:established,to_server; http.uri; content:"NIDS-IPS-BLOCK"; nocase; classtype:web-application-attack; sid:1100001; rev:1;)
+drop http any any -> $HOME_NET any (msg:"NIDS IPS block: SQL injection UNION SELECT"; flow:established,to_server; http.uri; content:"UNION"; nocase; content:"SELECT"; nocase; distance:0; classtype:web-application-attack; sid:1100002; rev:1;)
+alert http any any -> $HOME_NET any (msg:"NIDS IPS watch: scanner user agent"; flow:established,to_server; http.user_agent; content:"sqlmap"; nocase; classtype:attempted-recon; sid:1100003; rev:1;)

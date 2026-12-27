@@ -1,0 +1,12 @@
+[
+  {"name": "abuse.ch-feodo", "kind": "feodo", "enabled": false, "interval_seconds": 3600, "ttl_days": 7,
+   "url": "https://feodotracker.abuse.ch/downloads/ipblocklist.json"},
+  {"name": "abuse.ch-urlhaus", "kind": "urlhaus", "enabled": false, "interval_seconds": 3600, "ttl_days": 3,
+   "url": "https://urlhaus.abuse.ch/downloads/csv_recent/"},
+  {"name": "abuse.ch-threatfox", "kind": "threatfox", "enabled": false, "interval_seconds": 3600, "ttl_days": 7,
+   "url": "https://threatfox.abuse.ch/export/json/recent/"},
+  {"name": "otx", "kind": "otx", "enabled": false, "interval_seconds": 3600, "ttl_days": 14, "api_key_env": "NIDS_OTX_API_KEY",
+   "url": "https://otx.alienvault.com/api/v1/pulses/subscribed?limit=50", "max_pages": 20},
+  {"name": "misp", "kind": "misp", "enabled": false, "interval_seconds": 1800, "ttl_days": 30, "api_key_env": "NIDS_MISP_API_KEY",
+   "url": "https://misp.example.org/attributes/restSearch", "last": "30d"}
+]

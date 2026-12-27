@@ -1,0 +1,2161 @@
+{
+  "uid": "nids-overview",
+  "title": "NIDS overview",
+  "tags": [
+    "nids"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "editable": false,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "type": "row",
+      "title": "Fleet",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": [],
+      "id": 1
+    },
+    {
+      "type": "stat",
+      "title": "Sensors online",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(nids_fleet_sensors_online)",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "id": 2
+    },
+    {
+      "type": "stat",
+      "title": "Sensors registered",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(nids_fleet_sensors)",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "Sensors with rules out of sync",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(nids_sensor_up == 1 and nids_sensor_rules_in_sync == 0) or vector(0)",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "id": 4
+    },
+    {
+      "type": "stat",
+      "title": "Events buffered at sensors",
+      "description": "Events waiting in the shippers' disk buffers (grows while a site is offline)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(vector_buffer_size_events) or vector(0)",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "id": 5
+    },
+    {
+      "type": "state-timeline",
+      "title": "Sensor status",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (sensor_id) (nids_sensor_up)",
+          "legendFormat": "{{sensor_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "showValue": "auto",
+        "mergeValues": true,
+        "rowHeight": 0.8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "online",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "OFFLINE",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "id": 6
+    },
+    {
+      "type": "timeseries",
+      "title": "Packets captured per second",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (sensor_id) (rate(nids_sensor_packets[1m]))",
+          "legendFormat": "{{sensor_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pps",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 7
+    },
+    {
+      "type": "timeseries",
+      "title": "Alerts per second (engine)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (sensor_id) (rate(nids_sensor_alerts[1m]))",
+          "legendFormat": "{{sensor_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 8
+    },
+    {
+      "type": "timeseries",
+      "title": "Kernel drops per second",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (sensor_id) (rate(nids_sensor_drops[1m]))",
+          "legendFormat": "{{sensor_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pps",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 9
+    },
+    {
+      "type": "timeseries",
+      "title": "Heartbeat age",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (sensor_id) (nids_sensor_heartbeat_age_seconds)",
+          "legendFormat": "{{sensor_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 10
+    },
+    {
+      "type": "row",
+      "title": "Shippers",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "panels": [],
+      "id": 11
+    },
+    {
+      "type": "timeseries",
+      "title": "Shipper buffer (events)",
+      "description": "Disk buffer in front of the Kafka sinks",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 27
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (sensor_id) (vector_buffer_size_events)",
+          "legendFormat": "{{sensor_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 12
+    },
+    {
+      "type": "timeseries",
+      "title": "Shipped to the bus per second",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 27
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (sensor_id) (rate(vector_component_sent_events_total{component_kind=\"sink\"}[1m]))",
+          "legendFormat": "{{sensor_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 13
+    },
+    {
+      "type": "row",
+      "title": "Pipeline",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "panels": [],
+      "id": 14
+    },
+    {
+      "type": "timeseries",
+      "title": "Rows ingested per second",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 36
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (key) (rate(nids_ingestor_inserted[1m]))",
+          "legendFormat": "{{key}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 15
+    },
+    {
+      "type": "timeseries",
+      "title": "Stream transactions per second",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 36
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(nids_enricher_transactions[1m])) or vector(0)",
+          "legendFormat": "enricher",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(nids_ti_transactions[1m])) or vector(0)",
+          "legendFormat": "ti",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(nids_behavior_transactions[1m])) or vector(0)",
+          "legendFormat": "behavior",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 16
+    },
+    {
+      "type": "timeseries",
+      "title": "Findings vs new alerts per second",
+      "description": "The gap is what deduplication saves the analysts",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 44
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(nids_alerter_findings[1m]))",
+          "legendFormat": "findings",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(nids_alerter_new_groups[1m]))",
+          "legendFormat": "new alert groups",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 17
+    },
+    {
+      "type": "timeseries",
+      "title": "Dead-lettered events (last hour)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 44
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(nids_ingestor_dead_lettered[1h]))",
+          "legendFormat": "ingestor",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase(nids_enricher_dead_lettered[1h]))",
+          "legendFormat": "enricher",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 18
+    },
+    {
+      "type": "row",
+      "title": "Behaviour engine",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 52
+      },
+      "panels": [],
+      "id": 19
+    },
+    {
+      "type": "timeseries",
+      "title": "Behaviour findings (last hour) by detector",
+      "description": "scan, brute force, DNS tunnel, beacon, exfiltration, lateral movement",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 53
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (key) (increase(nids_behavior_findings[1h]))",
+          "legendFormat": "{{key}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 20
+    },
+    {
+      "type": "timeseries",
+      "title": "Entities tracked by detector",
+      "description": "Keys with an open event-time window (memory use of the engine)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 53
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (key) (nids_behavior_keys)",
+          "legendFormat": "{{key}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 21
+    },
+    {
+      "type": "row",
+      "title": "Flow classifier",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 61
+      },
+      "panels": [],
+      "id": 22
+    },
+    {
+      "type": "timeseries",
+      "title": "Flows scored vs flagged per second",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 62
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(nids_mlscore_scored[1m])) or vector(0)",
+          "legendFormat": "scored",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(nids_mlscore_flagged[1m])) or vector(0)",
+          "legendFormat": "flagged",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 23
+    },
+    {
+      "type": "timeseries",
+      "title": "Score distribution (flows since start)",
+      "description": "Count of scored flows per 0.1 score bucket; a shift is a first sign of drift",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 62
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (key) (nids_mlscore_score_buckets)",
+          "legendFormat": "{{key}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 24
+    },
+    {
+      "type": "row",
+      "title": "Host anomaly",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 70
+      },
+      "panels": [],
+      "id": 25
+    },
+    {
+      "type": "timeseries",
+      "title": "Host windows scored vs anomalous per second",
+      "description": "A window is 10 connections of one host, scored against that host's own baseline",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 71
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(nids_anomaly_windows[1m])) or vector(0)",
+          "legendFormat": "windows",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(nids_anomaly_flagged[1m])) or vector(0)",
+          "legendFormat": "anomalous",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 26
+    },
+    {
+      "type": "timeseries",
+      "title": "Hosts baselined",
+      "description": "Hosts with a profile; warm = at least 3 windows learned",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 71
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(nids_anomaly_hosts) or vector(0)",
+          "legendFormat": "hosts",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(nids_anomaly_warm_hosts) or vector(0)",
+          "legendFormat": "warm",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 27
+    },
+    {
+      "type": "row",
+      "title": "Analyst feedback",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 79
+      },
+      "panels": [],
+      "id": 28
+    },
+    {
+      "type": "timeseries",
+      "title": "Labels published (last hour)",
+      "description": "Analyst verdicts relayed to the labels topic (training data)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 80
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(nids_labeler_published[1h])) or vector(0)",
+          "legendFormat": "published",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 29
+    },
+    {
+      "type": "timeseries",
+      "title": "Labels waiting for the bus",
+      "description": "Verdicts recorded but not yet published; should drain within seconds",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 80
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(nids_labeler_pending) or vector(0)",
+          "legendFormat": "pending",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 30
+    },
+    {
+      "type": "row",
+      "title": "Model operations",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 88
+      },
+      "panels": [],
+      "id": 31
+    },
+    {
+      "type": "timeseries",
+      "title": "Input drift (max PSI, last window)",
+      "description": "Population Stability Index of the flow classifier's inputs vs the reference; >= 0.25 alerts",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 89
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(nids_mlscore_drift_psi_max) or vector(0)",
+          "legendFormat": "PSI",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max(nids_mlscore_drift_threshold) or vector(0.25)",
+          "legendFormat": "threshold",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 32
+    },
+    {
+      "type": "timeseries",
+      "title": "Champion vs challenger (flows / min)",
+      "description": "Flows scored by both models; disagreement is a reason not to promote the challenger",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 89
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(nids_mlscore_shadow_agree[1m])) * 60 or vector(0)",
+          "legendFormat": "agree",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(nids_mlscore_shadow_disagree[1m])) * 60 or vector(0)",
+          "legendFormat": "disagree",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 33
+    },
+    {
+      "type": "row",
+      "title": "Incidents",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 97
+      },
+      "panels": [],
+      "id": 34
+    },
+    {
+      "type": "timeseries",
+      "title": "Open incidents",
+      "description": "Findings correlated into incidents by shared hosts within the correlation window",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 98
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(nids_correlator_open_incidents) or vector(0)",
+          "legendFormat": "open",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max(nids_correlator_high_risk_incidents) or vector(0)",
+          "legendFormat": "risk >= 70",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 35
+    },
+    {
+      "type": "timeseries",
+      "title": "Findings correlated per second",
+      "description": "Each finding either opens an incident or links to one; merges join two incidents",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 98
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(nids_correlator_findings[1m])) or vector(0)",
+          "legendFormat": "findings",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(nids_correlator_new_incidents[1m])) or vector(0)",
+          "legendFormat": "new incidents",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 36
+    },
+    {
+      "type": "row",
+      "title": "Cases",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 106
+      },
+      "panels": [],
+      "id": 37
+    },
+    {
+      "type": "timeseries",
+      "title": "Open cases",
+      "description": "New, in progress and on hold; unassigned cases need an owner",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 107
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(nids_correlator_cases_open) or vector(0)",
+          "legendFormat": "open",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max(nids_correlator_cases_unassigned) or vector(0)",
+          "legendFormat": "unassigned",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 38
+    },
+    {
+      "type": "timeseries",
+      "title": "Open cases past their SLA",
+      "description": "Not acknowledged or not resolved within the priority's SLA (time on hold excluded)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 107
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(nids_correlator_cases_sla_breached) or vector(0)",
+          "legendFormat": "breached",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 39
+    },
+    {
+      "type": "row",
+      "title": "Packet capture",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 115
+      },
+      "panels": [],
+      "id": 40
+    },
+    {
+      "type": "timeseries",
+      "title": "Packets kept (minutes of traffic)",
+      "description": "How far back 'download packets' reaches on each sensor (ring of pcap files)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 116
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (key) (nids_pcapd_ring_seconds) / 60",
+          "legendFormat": "{{key}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 41
+    },
+    {
+      "type": "timeseries",
+      "title": "Packet extractions per minute",
+      "description": "Alert -> packets pivots served by pcapd",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 116
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(nids_pcapd_extractions[5m])) * 60 or vector(0)",
+          "legendFormat": "extractions",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 42
+    },
+    {
+      "type": "row",
+      "title": "Inline IPS",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 124
+      },
+      "panels": [],
+      "id": 43
+    },
+    {
+      "type": "timeseries",
+      "title": "Inline IPS inspecting",
+      "description": "0 = fail-open: the engine is down or hung and traffic passes uninspected (InlineIPSBypassed)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 125
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(nids_ipsguard_inline) or vector(0)",
+          "legendFormat": "inspecting (1) / bypassed (0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max(nids_ipsguard_engine_up) or vector(0)",
+          "legendFormat": "engine answering",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 44
+    },
+    {
+      "type": "timeseries",
+      "title": "Seconds bypassed",
+      "description": "Total time traffic passed without inspection",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 125
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(nids_ipsguard_seconds_degraded) or vector(0)",
+          "legendFormat": "seconds",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 45
+    },
+    {
+      "type": "row",
+      "title": "Reports",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 133
+      },
+      "panels": [],
+      "id": 46
+    },
+    {
+      "type": "timeseries",
+      "title": "Scheduled report delay",
+      "description": "0 while each schedule's latest slot has its report; seconds overdue otherwise (ReportOverdue)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 134
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (key) (nids_reporter_slot_lag_seconds) or vector(0)",
+          "legendFormat": "{{key}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 47
+    },
+    {
+      "type": "timeseries",
+      "title": "Reports generated per hour",
+      "description": "Scheduled and on-demand PDF reports",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 134
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(nids_reporter_generated[1h])) * 3600 or vector(0)",
+          "legendFormat": "generated",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(nids_reporter_failed[1h])) * 3600 or vector(0)",
+          "legendFormat": "failed",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 48
+    },
+    {
+      "type": "row",
+      "title": "Response",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 142
+      },
+      "panels": [],
+      "id": 49
+    },
+    {
+      "type": "timeseries",
+      "title": "Blocks",
+      "description": "Approved blocks in force on the enforcement backend",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 143
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(nids_responder_active_blocks) or vector(0)",
+          "legendFormat": "active blocks",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max(nids_responder_pending_approvals) or vector(0)",
+          "legendFormat": "awaiting approval",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 50
+    },
+    {
+      "type": "timeseries",
+      "title": "Block changes per minute",
+      "description": "Blocks applied and removed; failures are alerted (ResponseActionFailed)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nids-prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 143
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(nids_responder_applied[5m])) * 60 or vector(0)",
+          "legendFormat": "applied",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(nids_responder_reverted[5m])) * 60 or vector(0)",
+          "legendFormat": "removed",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nids-prom"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "id": 51
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  }
+}

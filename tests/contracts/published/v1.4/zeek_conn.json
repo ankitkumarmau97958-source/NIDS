@@ -1,0 +1,62 @@
+{
+  "activity_id": 6,
+  "category_uid": 4,
+  "class_name": "Network Activity",
+  "class_uid": 4001,
+  "connection_info": {
+    "app_proto": "http",
+    "protocol_name": "tcp",
+    "uid": "CAbc123"
+  },
+  "dst_endpoint": {
+    "autonomous_system": {
+      "name": "TEST-NET-2 Lab Hosting",
+      "number": 64497
+    },
+    "ip": "198.51.100.7",
+    "location": {
+      "country": "DE"
+    },
+    "port": 8080,
+    "zone": "external"
+  },
+  "duration": 200,
+  "metadata": {
+    "enrichment": {
+      "assets_version": 1,
+      "providers": [
+        "zone",
+        "assets",
+        "cidr:geo-lab.json"
+      ]
+    },
+    "log_name": "zeek.conn",
+    "original_ref": {
+      "offset": 100,
+      "partition": 0,
+      "topic": "sensor.zeek"
+    },
+    "product": {
+      "name": "nids",
+      "vendor_name": "nids-lab"
+    },
+    "sensor_id": "sensor-lab-01",
+    "uid": "f25d9614-4b77-595b-a068-65ddf1dab04a",
+    "version": "1.4"
+  },
+  "severity": "Informational",
+  "severity_id": 1,
+  "src_endpoint": {
+    "criticality": "medium",
+    "hostname": "hr-laptop-12",
+    "ip": "172.28.0.25",
+    "owner": {
+      "name": "hr-dept"
+    },
+    "port": 40000,
+    "zone": "internal"
+  },
+  "time": 1797412502500,
+  "time_dt": "2026-12-16T09:15:02.500Z",
+  "type_uid": 400106
+}

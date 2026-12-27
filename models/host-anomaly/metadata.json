@@ -1,0 +1,183 @@
+{
+  "name": "host-anomaly",
+  "version": 1,
+  "window": 10,
+  "features": [
+    "uniq_dst_ratio",
+    "uniq_dport_ratio",
+    "top_dport_share",
+    "low_dport_ratio",
+    "internal_dst_ratio",
+    "failed_ratio",
+    "established_ratio",
+    "udp_ratio",
+    "icmp_ratio",
+    "mean_log_out",
+    "std_log_out",
+    "mean_log_in",
+    "std_log_in",
+    "mean_log_dur",
+    "mean_log_pkts",
+    "log_out_in",
+    "cold",
+    "new_dst_ratio",
+    "new_dport_ratio",
+    "z_mean_log_out",
+    "z_mean_log_in",
+    "z_uniq_dst_ratio",
+    "z_uniq_dport_ratio",
+    "z_failed_ratio",
+    "z_log_out_in"
+  ],
+  "scaler": {
+    "mean": [
+      0.5771278738975525,
+      0.3986183702945709,
+      0.42275676131248474,
+      1.0,
+      0.47839024662971497,
+      0.0,
+      1.0,
+      0.2896553575992584,
+      0.0,
+      6.852415561676025,
+      1.8251296281814575,
+      8.09066390991211,
+      2.233596086502075,
+      0.22180083394050598,
+      2.8340635299682617,
+      -1.4319952726364136,
+      0.2068965584039688,
+      0.04080462083220482,
+      0.001264367951080203,
+      -0.007541265804320574,
+      -0.039652299135923386,
+      -0.025165041908621788,
+      -0.01266901008784771,
+      0.0,
+      0.037612948566675186
+    ],
+    "scale": [
+      0.11653456836938858,
+      0.06413295120000839,
+      0.09690232574939728,
+      1.0,
+      0.16717331111431122,
+      1.0,
+      1.0,
+      0.17644904553890228,
+      1.0,
+      0.8518139123916626,
+      0.5301735401153564,
+      1.0198040008544922,
+      0.4254097640514374,
+      0.1810360848903656,
+      0.47833940386772156,
+      1.0982697010040283,
+      0.40507927536964417,
+      0.07080379128456116,
+      0.013069606386125088,
+      1.098251461982727,
+      1.1709744930267334,
+      0.5719547271728516,
+      0.4084392786026001,
+      1.0,
+      1.155737280845642
+    ]
+  },
+  "models": {
+    "iforest": {
+      "sha256": "13e5b6ef57cfe9a1591b6e41c16f2de003df371d2530cdf35797a63781ea6ca6",
+      "threshold": 0.49111905694007874,
+      "offset": -0.5
+    },
+    "autoencoder": {
+      "sha256": "dc9528065e16b33e02f46e670a40f3bd75b428e987286fe34e5d15ad3dce9070",
+      "threshold": 0.9361590147018433
+    }
+  },
+  "explainers": {
+    "iforest": {
+      "file": "iforest_explainer.npz",
+      "sha256": "fed3f344ab9371b0b635a1bac1e8693e01e4d7e5ed1f31a72dac1785543368b5",
+      "method": "treeshap",
+      "output": "mean path length (shorter = more anomalous)",
+      "base": 12.357701547441069,
+      "local_accuracy_max_abs_diff": 1.7763568394002505e-14
+    },
+    "autoencoder": {
+      "method": "per-feature share of the reconstruction error (exact)"
+    }
+  },
+  "metrics": {
+    "calibration": {
+      "windows": 484,
+      "benign_windows": 484,
+      "attack_windows": 0,
+      "mixed_windows": 0,
+      "benign_fpr": 0.0041,
+      "attack_recall": 0.0,
+      "attacking_hosts": 0,
+      "attacking_hosts_detected": 0,
+      "per_host_recall": {}
+    },
+    "test": {
+      "windows": 547,
+      "benign_windows": 430,
+      "attack_windows": 112,
+      "mixed_windows": 5,
+      "benign_fpr": 0.007,
+      "attack_recall": 0.9554,
+      "attacking_hosts": 9,
+      "attacking_hosts_detected": 8,
+      "per_host_recall": {
+        "10.77.11.209": 0.0,
+        "10.77.20.72": 1.0,
+        "10.77.28.11": 1.0,
+        "10.77.29.193": 1.0,
+        "10.77.35.167": 0.5,
+        "10.77.35.38": 1.0,
+        "203.0.113.137": 1.0,
+        "203.0.113.174": 1.0,
+        "203.0.113.184": 1.0
+      }
+    }
+  },
+  "params": {
+    "iforest": {
+      "n_estimators": 200,
+      "max_samples": 256,
+      "random_state": 42,
+      "n_jobs": 1
+    },
+    "autoencoder": {
+      "hidden_layer_sizes": [
+        16,
+        6,
+        16
+      ],
+      "activation": "tanh",
+      "alpha": 0.0001,
+      "max_iter": 600,
+      "random_state": 42,
+      "early_stopping": true,
+      "validation_fraction": 0.1,
+      "n_iter_no_change": 25
+    },
+    "quantiles": {
+      "autoencoder": 0.995,
+      "iforest": 0.9
+    },
+    "decision": "both models above threshold"
+  },
+  "training": {
+    "corpora": {
+      "office_s21.pcap": "0860c0cb9f9384483f4a87c79813a1bf70dcc786b11edd33b6f294b3499bf7b0",
+      "office_s22.pcap": "62f50fed92cf7a21e49035c2fb7a21f000fce7a24a9e13e4edfb26c85cf306af",
+      "office_s23.pcap": "af8c2982717826395af7b2f94b6df0b3f7445db062893631885514516939695b"
+    },
+    "train_windows": 870,
+    "autoencoder_iterations": 600,
+    "seconds": 82.1
+  }
+}

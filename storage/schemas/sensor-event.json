@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://nids.local/schemas/sensor-event-v1.json",
+  "title": "NIDS sensor event envelope v1",
+  "type": "object",
+  "required": ["v", "sensor_id", "type", "event"],
+  "properties": {
+    "v": {"const": 1},
+    "sensor_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "type": {"enum": ["eve", "zeek"]},
+    "log_type": {"type": "string", "maxLength": 32},
+    "event": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"type": {"const": "eve"}}},
+      "then": {"properties": {"event": {
+        "required": ["timestamp", "event_type", "alert"],
+        "properties": {
+          "timestamp": {"type": "string"},
+          "event_type": {"const": "alert"},
+          "alert": {"type": "object", "required": ["signature_id"],
+                    "properties": {"signature_id": {"type": "integer"}}}
+        }
+      }}}
+    },
+    {
+      "if": {"properties": {"type": {"const": "zeek"}}},
+      "then": {
+        "required": ["log_type"],
+        "properties": {"event": {"required": ["ts"], "properties": {"ts": {"type": "number"}}}}
+      }
+    }
+  ]
+}

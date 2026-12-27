@@ -1,0 +1,8 @@
+################################################################
+# abuse.ch URLhaus Database Dump (CSV - recent URLs)            #
+# Last updated: 2026-12-16 09:00:00 (UTC)                        #
+################################################################
+# id,dateadded,url,url_status,last_online,threat,tags,urlhaus_link,reporter
+"3300001","2026-12-16 08:00:00","http://malware-drop.test/payload.exe","online","2026-12-16 08:30:00","malware_download","exe,Dridex","https://urlhaus.abuse.ch/url/3300001/","lab"
+"3300002","2026-12-15 08:00:00","http://Cdn.Shady.TEST:8080/a/b.bin?x=1","offline","2026-12-15 09:00:00","malware_download","elf","https://urlhaus.abuse.ch/url/3300002/","lab"
+"3300003","2026-12-15 08:00:00","not a url","online","","malware_download","","https://urlhaus.abuse.ch/url/3300003/","lab"

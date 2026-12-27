@@ -1,0 +1,82 @@
+{
+  "activity_id": 1,
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "connection_info": {
+    "app_proto": "http",
+    "protocol_name": "tcp"
+  },
+  "dst_endpoint": {
+    "autonomous_system": {
+      "name": "TEST-NET-2 Lab Hosting",
+      "number": 64497
+    },
+    "ip": "198.51.100.50",
+    "location": {
+      "country": "DE"
+    },
+    "port": 80,
+    "zone": "external"
+  },
+  "finding_info": {
+    "analytic": {
+      "name": "ET POLICY exe download",
+      "type": "Rule",
+      "uid": "2019714",
+      "version": "3"
+    },
+    "title": "ET POLICY exe download",
+    "types": [
+      "Potential Corporate Privacy Violation"
+    ],
+    "uid": "1:2019714:3"
+  },
+  "http_request": {
+    "http_method": "GET",
+    "url": {
+      "hostname": "malware-drop.test",
+      "path": "/payload.exe",
+      "url_string": "http://malware-drop.test/payload.exe"
+    },
+    "user_agent": "curl/8.5"
+  },
+  "metadata": {
+    "enrichment": {
+      "assets_version": 1,
+      "providers": [
+        "zone",
+        "assets",
+        "cidr:geo-lab.json"
+      ]
+    },
+    "log_name": "suricata.alert",
+    "original_ref": {
+      "offset": 42,
+      "partition": 0,
+      "topic": "sensor.eve"
+    },
+    "product": {
+      "name": "nids",
+      "vendor_name": "nids-lab"
+    },
+    "sensor_id": "sensor-lab-01",
+    "uid": "4c9e824b-2efd-587e-9a62-008f47401eae",
+    "version": "1.5"
+  },
+  "severity": "High",
+  "severity_id": 4,
+  "src_endpoint": {
+    "criticality": "medium",
+    "hostname": "hr-laptop-12",
+    "ip": "172.28.0.25",
+    "owner": {
+      "name": "hr-dept"
+    },
+    "port": 41012,
+    "zone": "internal"
+  },
+  "time": 1797412800000,
+  "time_dt": "2026-12-16T09:20:00.000Z",
+  "type_uid": 200401
+}
