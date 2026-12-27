@@ -1,5 +1,7 @@
 # NIDS: Network Intrusion Detection System
 
+**Author:** Ankit Maurya
+
 Fully software NIDS, built in versions. Each version ships only when its release gate passes.
 Architecture, phases and roadmap: [docs/NIDS_Architecture_Phases_Versions.pdf](docs/NIDS_Architecture_Phases_Versions.pdf)
 

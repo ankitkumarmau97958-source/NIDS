@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 VERSION = open(os.path.join(ROOT, "VERSION")).read().strip()
 REPO = "https://github.com/ankitkumarmau97958-source/NIDS"
+AUTHOR = "Ankit Maurya"
 TODAY = date.today().strftime("%d %B %Y")
 
 # ---------------------------------------------------------------- fonts
@@ -127,7 +128,7 @@ class Heading(Paragraph):
 class Doc(BaseDocTemplate):
     def __init__(self, path, title, footer, **kw):
         super().__init__(path, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=2.1 * cm,
-                         bottomMargin=2 * cm, title=title, author="NIDS project", subject=title, **kw)
+                         bottomMargin=2 * cm, title=title, author=AUTHOR, subject=title, **kw)
         self.footer = footer
         frame = Frame(self.leftMargin, self.bottomMargin, self.width, self.height, id="f")
         self.addPageTemplates([PageTemplate("cover", [frame], onPage=lambda c, d: None),
@@ -339,6 +340,7 @@ def build_report(path):
     bar.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), NAVY), ("FONTNAME", (0, 0), (-1, -1), "Arial")]))
     st += [bar, Spacer(1, 22)]
     meta = [["Item", "Detail"],
+            ["Author", AUTHOR],
             ["Release", f"v{VERSION}"],
             ["Date", TODAY],
             ["Repository", f'<link href="{REPO}" color="#1F6FEB">{REPO.replace("https://", "")}</link>'],
@@ -587,6 +589,7 @@ def build_guide(path):
     stripe.setStyle(TableStyle([("BACKGROUND", (i, 0), (i, 0), colors.HexColor(c))
                                 for i, c in enumerate(PART_COLOURS)] + [("FONTNAME", (0, 0), (-1, -1), "Arial")]))
     st += [stripe, Spacer(1, 24),
+           Paragraph(f"By {AUTHOR}", ParagraphStyle("au", parent=sub, fontName="Arial-Bold", textColor=INK)), Spacer(1, 6),
            Paragraph(f"Version v{VERSION}  {BULLET}  {TODAY}", sub), Spacer(1, 4),
            Paragraph(f'<link href="{REPO}" color="#1F6FEB">{REPO}</link>', s["body"]),
            NextPageTemplate("body"), PageBreak(),
