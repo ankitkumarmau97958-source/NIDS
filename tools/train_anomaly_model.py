@@ -12,6 +12,7 @@ windows in between are reported but not scored.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -25,7 +26,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from nids_core.flowmodel import sha256_file  # noqa: E402
 from nids_core.hostbaseline import (ANOMALY_FEATURES, WINDOW, AnomalyScorer, host_windows)  # noqa: E402
 
-MODEL_DIR = ROOT / "models" / "host-anomaly"
+MODEL_DIR = Path(os.environ["NIDS_ANOMALY_OUT"]) if os.environ.get("NIDS_ANOMALY_OUT") else ROOT / "models" / "host-anomaly"
 OFFICE_DIR = ROOT / "data" / "pcaps" / "office"
 TRAIN_SEED, CALIB_SEED, TEST_SEED = 21, 22, 23
 # Thresholds are quantiles of the scores of benign calibration windows. The autoencoder is the sharper detector

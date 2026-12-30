@@ -30,6 +30,7 @@ import jsonschema
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from nids_core.flowfeatures import features, is_flow  # noqa: E402
 from nids_core.drift import DriftMonitor, drift_finding  # noqa: E402
+from nids_core.learnmode import LearnRecorder, learn_sensors  # noqa: E402
 from nids_core.flowmodel import ML_FEATURES, FlowContext, Scorer, ml_finding, ml_vector  # noqa: E402
 from nids_core.modelregistry import Registry  # noqa: E402
 from nids_core.modelserving import ModelManager  # noqa: E402
@@ -73,6 +74,11 @@ class Config:
         self.drift_threshold = float(e("NIDS_DRIFT_PSI_THRESHOLD", "0.25"))
         self.state_file = e("NIDS_MLSCORE_STATE", "")
         self.save_seconds = float(e("NIDS_MLSCORE_SAVE_SECONDS", "10"))
+        # deployment learn mode: these sensors' would-be alerts become benign training rows (nids_core/learnmode.py)
+        self.learn_sensors = learn_sensors(e("NIDS_ML_LEARN_SENSORS", ""))
+        lf = e("NIDS_MLSCORE_LEARN_FILE", "")
+        self.learn_file = Path(lf) if lf else None
+        self.learn_warmup = float(e("NIDS_ML_LEARN_WARMUP_SECONDS", "900"))
 
 
 def canary_bucket(uid: str) -> float:
@@ -86,7 +92,9 @@ class MLScoreService(TxService):
                                     model_source="", registry_ok=False, challenger="", canary_percent=0.0,
                                     canary_routed=0, shadow_scored=0, shadow_flagged=0, shadow_agree=0,
                                     shadow_disagree=0, model_swaps=0, drift_state="", drift_reference_ready=False,
-                                    drift_windows=0, drift_alerts=0, drift_warmup_skipped=0, drift_psi_max=0.0, drift_psi={}, saves=0))
+                                    drift_windows=0, drift_alerts=0, drift_warmup_skipped=0, drift_psi_max=0.0, drift_psi={}, saves=0,
+                                    learn_sensors=sorted(cfg.learn_sensors), learn_scored=0, learn_recorded=0,
+                                    learn_dropped=0))
         self.validator = jsonschema.Draft7Validator(json.loads(cfg.out_schema.read_text(encoding="utf-8")))
         if manager is None:
             reg = Registry(cfg.model_registry) if cfg.model_registry and scorer is None else None
@@ -97,6 +105,7 @@ class MLScoreService(TxService):
             else:
                 manager.start(cfg.registry_wait)
         self.models = manager
+        self.learn = LearnRecorder(cfg.learn_sensors, cfg.learn_file, "flow-xgb", warmup=cfg.learn_warmup)
         self.contexts: dict[str, FlowContext] = {}
         self.journal: dict[str, FlowContext | None] = {}
         self.buckets = {f"{i / 10:.1f}": 0 for i in range(10)}
@@ -239,8 +248,16 @@ class MLScoreService(TxService):
             raise InvalidEvent("not a common event")
         if not is_flow(ev) or "traffic" not in ev:
             return []
-        ctx = self._context(ev["metadata"].get("sensor_id", ""))
+        sensor = ev["metadata"].get("sensor_id", "")
+        ctx = self._context(sensor)
         row = ml_vector(ev, ctx.observe(ev))
+        if self.learn.active(sensor):              # learn mode: score, record what would alert, never alert
+            champ = self.models.champion
+            score = champ.scorer.score_matrix([row])[0]
+            self.stats.bump("learn_scored")
+            if score >= self._threshold(champ.scorer):
+                self.learn.record(sensor, row, score, champ.scorer.version)
+            return []
         champ, chal = self.models.champion, self.models.challenger
         decider, route = champ, "champion"
         if chal is not None and self.cfg.canary_percent > 0 and \
@@ -275,6 +292,9 @@ class MLScoreService(TxService):
         return [(det["src_endpoint"].get("ip", "").encode(), det), *out]
 
     def on_commit(self) -> None:
+        self.learn.commit()
+        self.stats.set("learn_recorded", self.learn.recorded)
+        self.stats.set("learn_dropped", self.learn.dropped)
         self.journal.clear()
         self.drift_before = None
         self.stats.set("score_buckets", dict(self.buckets))
@@ -283,6 +303,7 @@ class MLScoreService(TxService):
             self._save_drift()
 
     def on_abort(self) -> None:
+        self.learn.abort()
         for sensor, before in self.journal.items():
             if before is None:
                 self.contexts.pop(sensor, None)

@@ -41,6 +41,9 @@ Wi-Fi / Ethernet --Npcap--> dumpcap (tools/home_capture.ps1, 30 s files)
   Alert times are the real packet times.
 - Each file is deleted once both engines have read it. If the NIDS is stopped, at most 240 files
   (2 hours) wait per engine, and older ones are dropped, so the disk never fills.
+- The home sensor uses the same rules as the lab sensor: ET Open, local rules and console-uploaded custom
+  rules, if their signature verifies. It loads them when it starts, so after uploading a rule run
+  `docker compose -p nids restart sensor-home`.
 - The capture follows the adapter with the default route, so it switches when you change from Wi-Fi
   to Ethernet. To pick one yourself, use `-Interface "Wi-Fi"` in `tools/home_capture.ps1`.
 
@@ -53,11 +56,55 @@ Wi-Fi / Ethernet --Npcap--> dumpcap (tools/home_capture.ps1, 30 s files)
   but not page contents.
 - **Monitor only networks you own or are allowed to monitor.**
 
-## Expect some false positives
+## ML learn mode (the first few days)
 
-The ML and anomaly models were trained on lab traffic, so normal home use (updates, streaming, video
-calls) can raise low-severity alerts at first. Mark them as false positives in the console: your labels
-are added to the training data, and you can add suppression rules for recurring noise.
+The ML and anomaly models were trained on lab traffic, so at first they flag much of a real network's
+normal use (updates, streaming, video calls). A new deployment therefore starts in **learn mode** for
+`sensor-home`:
+
+- Signatures, behaviour rules and threat intelligence alert as usual.
+- The flow classifier and host-anomaly model still score your traffic, but every flow or window they
+  *would* flag is saved as a benign training row instead of raising an alert.
+
+```bash
+.venv/Scripts/python tools/deploy.py learn-status    # how much has been recorded
+.venv/Scripts/python tools/deploy.py learn-finish    # after a few days of normal use
+```
+
+`learn-finish` retrains both models with those rows and with your console labels, then switches ML alerts
+back on:
+
+- The **flow classifier** goes through the model registry. It becomes champion only if it is at least as
+  good as the old one on the attack evaluation sets; otherwise it stays a challenger and the old model
+  keeps running.
+- The **anomaly model** is written to `models-local/`, which is not in git, because it reflects your
+  traffic. It is used only if it still catches the evaluation attacks: attack recall may drop by at
+  most 2 points, it must detect as many attacking hosts, and false alarms must not rise. If the model
+  trained on all your rows fails, `learn-finish` retries with 1/2, 1/4 and 1/8 of them. If none passes,
+  it keeps the shipped model and leaves **only the anomaly detector** in learn mode
+  (`NIDS_ANOMALY_LEARN_SENSORS`). The first test on this laptop did exactly that: even 12 home rows
+  lowered attack recall from 95% to 81%.
+- Learn mode ignores the first 15 minutes after the ML services start (`NIDS_ML_LEARN_WARMUP_SECONDS`).
+  See the start-up broadcasts below.
+
+> **Important:** use the network normally during learn mode. Anything recorded then, including a real
+> attack, is learned as "normal".
+
+Settings are in `deploy.env`, which is not in git and never read by the lab or the release gate.
+`NIDS_ML_LEARN_SENSORS=sensor-home` turns learn mode on, and an empty value turns it off.
+
+After learn mode, mark any remaining false alarms in the console. Your labels go into the next retraining.
+
+## Start-up broadcasts on your network
+
+For a few minutes after each start, Windows broadcasts lookups for the NIDS's own container names
+(`redpanda`, `postgres`, ...) on your Wi-Fi using mDNS, LLMNR and NetBIOS. This happens because Docker
+forwards lookups for containers that are not running yet to the host. Once everything runs, the
+broadcasts stop. The home sensor sees them, so expect a burst of DNS records and some alerts about your
+own laptop right after a start.
+
+Turning off LLMNR and NetBIOS over TCP/IP in Windows removes most of the burst. It is also standard
+hardening against name-poisoning attacks.
 
 ## Security notes
 

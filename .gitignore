@@ -14,3 +14,6 @@ web-ui/dist/
 data/probe.pcap
 .env
 data/home-pcaps/
+models-local/
+deploy.env
+data/learn/

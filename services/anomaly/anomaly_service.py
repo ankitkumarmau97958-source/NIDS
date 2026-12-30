@@ -22,6 +22,7 @@ import jsonschema
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from nids_core.hostbaseline import ANOMALY_THRESHOLD, AnomalyScorer, HostBaselines, anomaly_finding  # noqa: E402
+from nids_core.learnmode import LearnRecorder, learn_sensors  # noqa: E402
 from nids_core.normalize import InvalidEvent  # noqa: E402
 from nids_core.txloop import Stats, TxService, serve_health  # noqa: E402
 
@@ -48,15 +49,22 @@ class Config:
         s = e("NIDS_ANOMALY_STATE", "")
         self.state_file = Path(s) if s else None
         self.save_seconds = float(e("NIDS_ANOMALY_SAVE_SECONDS", "30"))
+        # deployment learn mode: these sensors' would-be alerts become benign training rows (nids_core/learnmode.py)
+        self.learn_sensors = learn_sensors(e("NIDS_ANOMALY_LEARN_SENSORS", "") or e("NIDS_ML_LEARN_SENSORS", ""))
+        lf = e("NIDS_ANOMALY_LEARN_FILE", "")
+        self.learn_file = Path(lf) if lf else None
+        self.learn_warmup = float(e("NIDS_ML_LEARN_WARMUP_SECONDS", "900"))
 
 
 class AnomalyService(TxService):
     def __init__(self, cfg: Config, scorer: AnomalyScorer | None = None):
         super().__init__(cfg, Stats(windows=0, flagged=0, cold_windows=0, hosts=0, warm_hosts=0, model="",
-                                    thresholds={}, restored_hosts=0, saves=0))
+                                    thresholds={}, restored_hosts=0, saves=0,
+                                    learn_sensors=sorted(cfg.learn_sensors), learn_recorded=0, learn_dropped=0))
         self.validator = jsonschema.Draft7Validator(json.loads(cfg.out_schema.read_text(encoding="utf-8")))
         self.scorer = scorer or AnomalyScorer(cfg.model_dir)
         self.baselines = HostBaselines()
+        self.learn = LearnRecorder(cfg.learn_sensors, cfg.learn_file, "host-anomaly", warmup=cfg.learn_warmup)
         self.last_save = time.monotonic()
         if cfg.state_file and self.baselines.load(cfg.state_file):
             self.stats.set("restored_hosts", len(self.baselines.profiles))
@@ -87,6 +95,10 @@ class AnomalyService(TxService):
             self.stats.bump("cold_windows")
         if s["score"] < ANOMALY_THRESHOLD:
             return []
+        sensor = ev["metadata"].get("sensor_id", "")
+        if self.learn.active(sensor):              # learn mode: record what would alert, never alert
+            self.learn.record(sensor, w.vector, s["score"], self.scorer.version)
+            return []
         det = anomaly_finding(w, s, self.scorer.version, self.scorer.thresholds, (m.topic(), m.partition(), m.offset()),
                               self.scorer.explain(w.vector))
         errs = sorted(self.validator.iter_errors(det), key=lambda er: list(er.path))
@@ -96,12 +108,16 @@ class AnomalyService(TxService):
         return [(w.entity.encode(), det)]
 
     def on_commit(self) -> None:
+        self.learn.commit()
+        self.stats.set("learn_recorded", self.learn.recorded)
+        self.stats.set("learn_dropped", self.learn.dropped)
         self.baselines.commit()
         self._host_stats()
         if self.cfg.state_file and time.monotonic() - self.last_save >= self.cfg.save_seconds:
             self.save()
 
     def on_abort(self) -> None:
+        self.learn.abort()
         self.baselines.abort()
 
     def save(self) -> None:

@@ -380,6 +380,9 @@ services:
       NIDS_MODEL_POLL_SECONDS: "5"
       NIDS_MLSCORE_CANARY_PERCENT: ${NIDS_MLSCORE_CANARY_PERCENT:-0}
       NIDS_MLSCORE_STATE: /var/lib/nids/mlscore/drift.json
+      # deployment learn mode (tools/deploy.py, deploy.env): record these sensors' would-be alerts as training rows
+      NIDS_ML_LEARN_SENSORS: ${NIDS_ML_LEARN_SENSORS:-}
+      NIDS_MLSCORE_LEARN_FILE: /var/lib/nids/mlscore/learn-flow-xgb.jsonl
     volumes: ["mlscore-state:/var/lib/nids/mlscore"]
     ports: ["127.0.0.1:18007:8007"]
     networks: [lab]
@@ -397,7 +400,12 @@ services:
       NIDS_ANOMALY_STALL_SECONDS: "45"
       NIDS_ANOMALY_STATE: /var/lib/nids/anomaly/baselines.json
       NIDS_ANOMALY_SAVE_SECONDS: "10"
-    volumes: ["anomaly-state:/var/lib/nids/anomaly"]
+      # deployment learn mode (tools/deploy.py, deploy.env) and an optional locally retrained model
+      NIDS_ML_LEARN_SENSORS: ${NIDS_ML_LEARN_SENSORS:-}
+      NIDS_ANOMALY_LEARN_SENSORS: ${NIDS_ANOMALY_LEARN_SENSORS:-}   # overrides the shared list for this model only
+      NIDS_ANOMALY_LEARN_FILE: /var/lib/nids/anomaly/learn-host-anomaly.jsonl
+      NIDS_ANOMALY_MODEL_DIR: ${NIDS_ANOMALY_MODEL_DIR:-/srv/models/host-anomaly}
+    volumes: ["anomaly-state:/var/lib/nids/anomaly", "./models-local:/srv/models-local:ro"]
     ports: ["127.0.0.1:18008:8008"]
     networks: [lab]
     restart: unless-stopped

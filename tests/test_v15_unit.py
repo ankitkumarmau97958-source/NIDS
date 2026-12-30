@@ -331,9 +331,10 @@ def test_tc96_each_site_has_sensor_agent_and_shipper():
             assert any(v.endswith(":/custom") for v in svc["volumes"])
         if svc.get("image", "").startswith("timberio/vector"):
             sites.setdefault(env["NIDS_SENSOR_ID"], set()).add("shipper")
-    # v3.5: the inline IPS sensor ships its alerts but runs a fixed drop ruleset, so no fleet agent pushes rules to it
+    # v3.5: the inline IPS sensor ships its alerts but runs a fixed drop ruleset, so no fleet agent pushes rules to it.
+    # Deployment ("home" profile): the home sensor analyses capture files; it loads signed custom rules at start only.
     assert sites == {"sensor-lab-01": {"agent", "shipper"}, "sensor-lab-02": {"agent", "shipper"},
-                     "sensor-ips-01": {"shipper"}}
+                     "sensor-ips-01": {"shipper"}, "sensor-home": {"shipper"}}
     # agent and engine of a site share the custom-rules and command-socket volumes
     for eng, ag in (("sensor-live", "sensor-agent"), ("sensor-2", "sensor-2-agent")):
         shared = {v.split(":")[0] for v in c[eng]["volumes"]} & {v.split(":")[0] for v in c[ag]["volumes"]}
