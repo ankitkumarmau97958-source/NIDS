@@ -148,6 +148,56 @@ services:
     networks: [lab]
     restart: unless-stopped
 
+  # ---------------------------------------------------------------- home sensor ("home" profile)
+  # Watches the real network of the machine running the stack. Docker Desktop cannot sniff the host's
+  # Wi-Fi/Ethernet, so tools/home_capture.ps1 captures with Npcap into 30 s files and moves each
+  # finished file into data/home-pcaps/{suricata,zeek}; these two engines consume and delete them.
+  sensor-home:
+    image: *suricata_image
+    profiles: ["home"]
+    network_mode: none
+    depends_on: [sensor-live]
+    environment:
+      SENSOR_HOME_NET: "${NIDS_HOME_NET:-[192.168.0.0/16,10.0.0.0/8,172.16.0.0/12]}"
+    entrypoint: ["/bin/sh", "/sensor/home.sh"]
+    volumes:
+      - ./sensor:/sensor:ro
+      - ./rules:/rules:ro
+      - suricata-rules:/var/lib/suricata:ro
+      - custom-rules:/custom:ro             # console-uploaded rules (used only if their signature verifies)
+      - trust:/trust:ro
+      - ./nids_core/rulesig.py:/opt/nids/rulesig.py:ro
+      - home-logs:/var/log/suricata
+      - ./data/home-pcaps/suricata:/pcaps
+    restart: unless-stopped
+
+  zeek-home:
+    image: zeek/zeek:${ZEEK_TAG:-lts}
+    profiles: ["home"]
+    network_mode: none
+    entrypoint: ["/bin/sh", "/sensor/zeek_home.sh"]
+    volumes:
+      - ./sensor:/sensor:ro
+      - home-zeek-logs:/logs
+      - ./data/home-pcaps/zeek:/pcaps
+    restart: unless-stopped
+
+  vector-home:
+    image: timberio/vector:${VECTOR_TAG:-latest-alpine}
+    profiles: ["home"]
+    depends_on:
+      bus-init: {condition: service_completed_successfully}
+    command: ["--config", "/etc/vector/vector.yaml"]
+    environment:
+      NIDS_SENSOR_ID: sensor-home
+    volumes:
+      - ./pipeline/vector.yaml:/etc/vector/vector.yaml:ro
+      - home-logs:/var/log/suricata:ro
+      - home-zeek-logs:/zeek:ro
+      - vector-home-data:/var/lib/vector
+    networks: [lab]
+    restart: unless-stopped
+
   zeek:
     image: zeek/zeek:${ZEEK_TAG:-lts}
     profiles: ["live"]
@@ -899,4 +949,7 @@ volumes:
   fleet-secrets:
   ips-run:
   vector-ips-data:
+  home-logs:
+  home-zeek-logs:
+  vector-home-data:
   responder-state:

@@ -13,3 +13,4 @@ web-ui/dist/
 *.log
 data/probe.pcap
 .env
+data/home-pcaps/

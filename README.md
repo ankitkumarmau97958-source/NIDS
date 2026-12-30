@@ -26,6 +26,17 @@ python -m venv .venv
 ```
 Then open http://127.0.0.1:18080. All passwords in this repository are lab defaults: change them before any real use.
 
+## Deploy on your own machine (keeps data, watches your real network)
+
+```bash
+.venv/Scripts/python tools/deploy.py start      # lab + home sensor, data kept between restarts
+.venv/Scripts/python tools/deploy.py status
+.venv/Scripts/python tools/deploy.py stop
+.venv/Scripts/python tools/deploy.py autostart  # optional: start at Windows sign-in
+```
+The home sensor (`sensor-home`) analyses this computer's own traffic, captured with Npcap (Wireshark installer).
+Full guide: [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Current version: v4.4 (Data lifecycle: hot -> cold, retro-hunting, PII masking)
 
 | URL | What |
